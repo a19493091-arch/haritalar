@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Kullanım: tarayici/t <komut> [argümanlar...]   (sunucu kapalıysa otomatik başlatır)
+DIR="$(cd "$(dirname "$0")" && pwd)"; PORT="${TARAYICI_PORT:-9333}"
+if ! curl -s --noproxy '*' -o /dev/null "http://127.0.0.1:$PORT" -d '{"cmd":"durum"}'; then
+  nohup node "$DIR/server.js" > "$DIR/.sunucu.log" 2>&1 &
+  for i in $(seq 1 40); do curl -s --noproxy '*' -o /dev/null "http://127.0.0.1:$PORT" -d '{"cmd":"durum"}' && break; sleep 0.25; done
+fi
+CMD="$1"; shift
+ARGS=$(node -e 'console.log(JSON.stringify({cmd:process.argv[1],args:process.argv.slice(2)}))' "$CMD" "$@")
+curl -s --noproxy '*' "http://127.0.0.1:$PORT" -d "$ARGS"; echo
