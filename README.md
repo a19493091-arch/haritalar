@@ -29,7 +29,7 @@ aynı yapıda bir kurs ekle.
 
 # 💬 OmniFlow — Mesajlaşma Uygulaması (`omniflow/`)
 
-Koyu temalı, kırmızı vurgulu, telefonda çalışan mesajlaşma uygulaması. `omniflow/index.html`'i aç
+Beyaz temalı, kırmızı vurgulu, telefonda çalışan mesajlaşma uygulaması. `omniflow/index.html`'i aç
 (veya `python3 -m http.server` ile `/omniflow/`). Telefonda "Ana ekrana ekle" ile uygulama gibi kurulur.
 
 - **Alt navigasyon:** kenarlara değmeyen koyu şeffaf (cam) çubuk — Durum · Aramalar · Sohbetler · Profil
