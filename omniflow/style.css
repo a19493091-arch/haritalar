@@ -238,3 +238,14 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .overlay.dark .icon-btn { color: #fff; }
 .overlay.dark .icon-btn:active { background: rgba(255,255,255,.12); }
 .sheet .opt .av svg { color: #fff; }
+
+/* Çevrimiçi yazışma */
+.num-row { display: flex; gap: 8px; margin: 4px 12px 0; }
+.num-row input { flex: 1; height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); outline: 0; font-size: 16px; }
+.num-row input:focus { border-color: var(--red); }
+.num-row .send { width: 44px; height: 44px; }
+.tag { font-size: 11px; font-weight: 700; color: var(--red); background: rgba(229,37,42,.1); padding: 3px 8px; border-radius: 8px; }
+.banner { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 16px; text-align: left;
+  background: rgba(229,37,42,.08); border: 1px solid rgba(229,37,42,.25); font-size: 14px; color: var(--text); }
+.banner svg { color: var(--red); }
+.net-card small { color: var(--muted); }
