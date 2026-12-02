@@ -479,8 +479,7 @@ function renderMsgs() {
     const day = new Date(m.t).toDateString();
     if (day !== lastDay) { lastDay = day; const f = fmtTime(new Date(m.t).setHours(12)); html += `<div class="day">${/\d:\d/.test(f) ? 'Bugün' : f}</div>`; }
     const who = c.group && m.from !== 'me' && m.author ? `<div style="font-size:12px;font-weight:700;color:${contact(m.author)?.color || 'var(--red2)'};margin-bottom:2px">${esc(contact(m.author)?.name || '')}</div>` : '';
-    html += `<div class="bub ${m.from === 'me' ? 'out' : 'in'}" data-mid="${m.id}">${who}${m.img ? `<img src="${m.img}" alt="Fotoğraf">` : ''}${m.text ? esc(m.text) : ''}
-      <div class="meta">${m.star ? ic('star', 'st') : ''}${clock(m.t)}${m.from === 'me' ? ic('dcheck') : ''}</div></div>`;
+    html += `<div class="bub ${m.from === 'me' ? 'out' : 'in'}" data-mid="${m.id}">${who}${m.img ? `<img src="${m.img}" alt="Fotoğraf">` : ''}${m.text ? esc(m.text) : ''}<div class="meta">${m.star ? ic('star', 'st') : ''}${clock(m.t)}${m.from === 'me' ? ic('dcheck') : ''}</div></div>`;
   }
   box.innerHTML = html || `<div class="empty">${ic('chat')}İlk mesajı gönder 👋</div>`;
   box.scrollTop = box.scrollHeight;
