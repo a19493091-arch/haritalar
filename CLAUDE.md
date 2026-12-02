@@ -15,6 +15,7 @@ otomatik başlar):
 | `t yaz <n\|css> <metin>` | Alana yaz |
 | `t tus <Enter\|Tab...>` | Tuşa bas |
 | `t sec <n\|css> <değer>` | Açılır listeden seç |
+| `t surukle x1 y1 x2 y2` / `t tiklaxy x y` | Fareyle sürükle / koordinata tıkla |
 | `t kaydir [px]` / `t bekle [ms]` / `t geri` | Gezinme |
 | `t ekran [ad.png]` / `t tamekran` | Ekran görüntüsü (`tarayici/cikti/`) — Read ile bakılır |
 | `t js <kod>` / `t html` | Sayfada JS çalıştır / HTML al |

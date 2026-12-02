@@ -64,6 +64,8 @@ const cmds = {
   async yaz([t, ...rest]) { await ensure(t); await loc(t).first().fill(rest.join(' '), { timeout: 10000 }); return 'yazıldı'; },
   async tus([k]) { await page.keyboard.press(k); await page.waitForTimeout(800); return await info(); },
   async sec([t, ...v]) { await ensure(t); await loc(t).first().selectOption(v.join(' ')); return 'seçildi'; },
+  async surukle([x1, y1, x2, y2, adim]) { const n = Number(adim) || 12; await page.mouse.move(+x1, +y1); await page.mouse.down(); for (let i = 1; i <= n; i++) { await page.mouse.move(+x1 + (x2 - x1) * i / n, +y1 + (y2 - y1) * i / n); await page.waitForTimeout(16); } await page.mouse.up(); await page.waitForTimeout(500); return 'sürüklendi'; },
+  async tiklaxy([x, y]) { await page.mouse.click(+x, +y); await page.waitForTimeout(500); return await info(); },
   async kaydir([dy]) { await page.mouse.wheel(0, Number(dy) || 800); await page.waitForTimeout(400); return 'kaydırıldı'; },
   async bekle([ms]) { await page.waitForTimeout(Number(ms) || 1000); return 'beklendi'; },
   async geri() { await page.goBack().catch(() => {}); return await info(); },

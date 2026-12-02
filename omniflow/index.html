@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0b0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>OmniFlow</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Sohbetler -->
+  <section class="page active" id="page-chats">
+    <header class="top">
+      <h1 class="logo">OmniFlow</h1>
+      <div class="seg glass" id="seg"></div>
+      <div class="row-title">
+        <h2>Sohbetler</h2>
+        <button class="plus" id="btn-new" aria-label="Yeni sohbet"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <label class="search glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" placeholder="Ara" autocomplete="off"></label>
+    </header>
+    <ul class="list" id="chat-list"></ul>
+  </section>
+
+  <!-- Aramalar -->
+  <section class="page" id="page-calls">
+    <header class="top"><h1 class="logo">OmniFlow</h1><div class="row-title"><h2>Aramalar</h2>
+      <button class="plus" id="btn-new-call" aria-label="Yeni arama"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></header>
+    <ul class="list" id="call-list"></ul>
+  </section>
+
+  <!-- Durum -->
+  <section class="page" id="page-status">
+    <header class="top"><h1 class="logo">OmniFlow</h1><div class="row-title"><h2>Durumlar</h2>
+      <button class="plus" id="btn-new-status" aria-label="Durum ekle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></header>
+    <div id="status-wrap"></div>
+  </section>
+
+  <!-- Profil -->
+  <section class="page" id="page-profile">
+    <header class="top"><h1 class="logo">OmniFlow</h1><div class="row-title"><h2>Profil</h2></div></header>
+    <div id="profile-wrap"></div>
+  </section>
+
+  <!-- Alt navigasyon -->
+  <nav class="nav glass" id="nav"></nav>
+</div>
+
+<!-- Tam sayfa katmanlar -->
+<div class="overlay" id="ov-fav"></div>
+<div class="overlay" id="ov-chat"></div>
+<div class="overlay dark" id="ov-call"></div>
+<div class="overlay dark" id="ov-story"></div>
+<div class="sheet-bg" id="sheet-bg"><div class="sheet glass" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="file-img" accept="image/*" hidden>
+<input type="file" id="file-vcf" accept=".vcf,text/vcard,text/x-vcard" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>
