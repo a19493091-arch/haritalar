@@ -24,3 +24,24 @@ python3 -m http.server 8000
 `data.js` içindeki bir üniteye `words` (`[türkçe, hedef]`) ve `sentences` ekle;
 alıştırmalar bu verilerden otomatik üretilir. Yeni bir dil için `COURSES` nesnesine
 aynı yapıda bir kurs ekle.
+
+---
+
+# 💬 OmniFlow — Mesajlaşma Uygulaması (`omniflow/`)
+
+Beyaz temalı, kırmızı vurgulu, telefonda çalışan mesajlaşma uygulaması. `omniflow/index.html`'i aç
+(veya `python3 -m http.server` ile `/omniflow/`). Telefonda "Ana ekrana ekle" ile uygulama gibi kurulur.
+
+- **Alt navigasyon:** kenarlara değmeyen koyu şeffaf (cam) çubuk — Durum · Aramalar · Sohbetler · Profil
+- **Kayan belirteç:** hangi sekmede olduğunu gösteren şeffaf, yuvarlak kenarlı belirteç; parmakla **sürüklenebilir**
+  (navigasyon çubuğunda, Tümü/Favoriler/Gruplar çubuğunda ve Favoriler filtresinde)
+- **Sohbetler:** yarısı kırmızı yarısı beyaz OmniFlow logosu, kırmızı + butonu, arama, sabitleme, okunmamış sayısı,
+  fotoğraf gönderme, mesaj yıldızlama/kopyalama/silme, gruplar
+- **Favoriler (tam sayfa):** sabitlenen/yıldızlanan kişiler, görseller, mesajlar — Hepsi/Kişiler/Görseller/Mesajlar filtresi
+- **Kişileri bağlama:** Android Chrome'da telefon rehberinden seçme; iPhone'da `.vcf` dosyası içe aktarma; elle ekleme
+- **Görüntülü / sesli arama:** kamera ve mikrofonla arama ekranı, mikrofon/kamera kapatma, kamera çevirme, arama kaydı
+- **Durumlar:** metin (renkli) veya fotoğraf durumu, 24 saat sonra silinir, ilerleme çubuklu görüntüleyici
+- **Profil:** fotoğraf, ad, hakkımda, telefon, istatistikler
+
+Not: Veriler cihazda saklanır. Gerçek kişilere mesaj iletmek ve gerçek görüntülü görüşme için bir sunucu
+(hesaplar + WebRTC sinyal sunucusu) gerekir; şu an karşı taraf yanıtları örnek olarak üretilir.
