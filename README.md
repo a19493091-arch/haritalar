@@ -24,3 +24,14 @@ python3 -m http.server 8000
 `data.js` içindeki bir üniteye `words` (`[türkçe, hedef]`) ve `sentences` ekle;
 alıştırmalar bu verilerden otomatik üretilir. Yeni bir dil için `COURSES` nesnesine
 aynı yapıda bir kurs ekle.
+
+## Fısıltı — mesajlaşma uygulaması
+
+`fisilti/` klasöründe koyu temalı, yeşil vurgulu bir mesajlaşma uygulaması bulunur.
+`fisilti/index.html` dosyasını tarayıcıda açman yeterli.
+
+- Kişisel / Gruplar / Topluluklar sekmeleri, okunmamış rozetleri
+- Sohbet ekranı: mesaj, emoji, çıkartma, sesli mesaj, otomatik yanıt ve "yazıyor…" göstergesi
+- Hikayeler, Aramalar ve Profil sayfaları
+- Arama ve yeni sohbet / grup oluşturma
+- Veriler tarayıcıda (localStorage) saklanır
