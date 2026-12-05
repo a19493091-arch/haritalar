@@ -393,6 +393,20 @@
     return bg;
   }
 
+  function ask(title, value = "", placeholder = "", okText = "Kaydet", noInput = false) {
+    return new Promise((resolve) => {
+      const bg = sheet(esc(title), `<form style="display:flex;flex-direction:column;gap:12px;padding:0 18px">
+        ${noInput ? "" : `<input id="ask" value="${esc(value)}" placeholder="${esc(placeholder)}" style="background:var(--surface-2);border:0;outline:0;border-radius:12px;padding:13px 14px;font-size:16px">`}
+        <div style="display:flex;gap:10px"><button type="button" data-x style="flex:1;padding:13px;border-radius:12px;background:var(--surface-2)">Vazgeç</button>
+        <button style="flex:1;padding:13px;border-radius:12px;background:${noInput ? "var(--red)" : "var(--green)"};color:#000;font-weight:700">${esc(okText)}</button></div></form>`, (el) => {
+        const inp = el.querySelector("#ask"); if (inp) setTimeout(() => inp.focus(), 50);
+        el.querySelector("[data-x]").addEventListener("click", () => { el.remove(); resolve(null); });
+        el.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); el.remove(); resolve(noInput ? true : inp.value); });
+      });
+      bg.addEventListener("click", (e) => { if (e.target === bg) resolve(null); });
+    });
+  }
+
   function newChatSheet() {
     const people = [
       ["Kerem Aksoy", 1], ["Derya Polat", 5], ["Onur Kaya", 2], ["Buse Demir", 7], ["Tolga Er", 6],
@@ -408,12 +422,13 @@
         db.chats.push({ id, name: b.dataset.person, type: "personal", unread: 0, pal: +b.dataset.pal, msgs: [] });
         save(); bg.remove(); openChat(id);
       }));
-      bg.querySelector("[data-new-group]").addEventListener("click", () => {
-        const name = prompt("Grup adı:");
+      bg.querySelector("[data-new-group]").addEventListener("click", async () => {
+        bg.remove();
+        const name = await ask("Yeni grup", "", "Grup adı", "Oluştur");
         if (!name || !name.trim()) return;
         const id = "g" + Date.now();
         db.chats.push({ id, name: name.trim(), type: "group", unread: 0, pal: Math.floor(Math.random() * 8), members: ["Kerem", "Derya"], msgs: [] });
-        save(); bg.remove(); ui.tab = "group"; openChat(id);
+        save(); ui.tab = "group"; openChat(id);
       });
     });
   }
@@ -483,17 +498,17 @@
       sheet("Çıkartmalar", `<div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 14px">${s.map((e) => `<button data-st="${e}" style="font-size:44px;width:72px;height:72px;border-radius:14px;background:var(--surface-2)">${e}</button>`).join("")}</div>`,
         (bg) => bg.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { bg.remove(); sendSticker(b.dataset.st); })));
     },
-    "my-story"() {
+    async "my-story"() {
       if (db.myStory) return showStory(db.myStory, true);
-      const text = prompt("Hikayene ne yazmak istersin?");
+      const text = await ask("Hikaye ekle", "", "Hikayene ne yazmak istersin?", "Paylaş");
       if (!text || !text.trim()) return;
       db.myStory = { text: text.trim(), bg: ["#16a34a", "#3ddc3d"], t: Date.now() };
       save(); render(); toast("Hikaye paylaşıldı");
     },
-    "edit-name"() { const v = prompt("Adın:", db.me.name); if (v && v.trim()) { db.me.name = v.trim(); save(); render(); } },
-    "edit-about"() { const v = prompt("Hakkımda:", db.me.about); if (v !== null) { db.me.about = v.trim(); save(); render(); } },
+    async "edit-name"() { const v = await ask("Adın", db.me.name); if (v && v.trim()) { db.me.name = v.trim(); save(); render(); } },
+    async "edit-about"() { const v = await ask("Hakkımda", db.me.about); if (v !== null) { db.me.about = v.trim(); save(); render(); } },
     noop() { toast("Yakında 🌿"); },
-    reset() { if (confirm("Tüm veriler sıfırlansın mı?")) { localStorage.removeItem(KEY); db = JSON.parse(JSON.stringify(SEED)); ui.page = "chats"; ui.tab = "personal"; save(); render(); toast("Sıfırlandı"); } },
+    async reset() { if (await ask("Tüm veriler sıfırlansın mı?", "", "", "Sıfırla", true)) { localStorage.removeItem(KEY); db = JSON.parse(JSON.stringify(SEED)); ui.page = "chats"; ui.tab = "personal"; save(); render(); toast("Sıfırlandı"); } },
   };
 
   /* Saat */
