@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d90429">
+<title>SnapStages — Personel Giriş Çıkış</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23d90429'/><path d='M50 2a48 48 0 0 1 0 96z' fill='%23fff'/><text x='50' y='68' font-size='52' font-family='Arial' font-weight='900' text-anchor='middle' fill='%23111'>S</text></svg>">
+<style>
+  :root{
+    --red:#d90429; --red-dark:#a4001d; --white:#ffffff;
+    --bg:#121216; --panel:#1c1c22; --panel2:#24242c; --line:#33333d;
+    --text:#f4f4f6; --muted:#9a9aa6; --green:#1fbf6b; --amber:#f5a524;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text);
+    display:flex; flex-direction:column; min-height:100vh;
+  }
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+
+  /* ---------- ÜST BAŞLIK: LOGO + YARISI KIRMIZI YARISI BEYAZ YAZI ---------- */
+  .brand{
+    position:relative;
+    background:linear-gradient(90deg,var(--red) 0 50%,var(--white) 50% 100%);
+    padding:18px 16px 14px;
+    text-align:center;
+    box-shadow:0 4px 24px rgba(0,0,0,.45);
+  }
+  .brand .logo{width:84px;height:84px;display:block;margin:0 auto 6px;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+  .brand h1{
+    /* Kırmızı zemin üzerindeki yarı BEYAZ, beyaz zemin üzerindeki yarı KIRMIZI */
+    background:linear-gradient(90deg,var(--white) 0 50%,var(--red) 50% 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    font-size:clamp(40px,7vw,78px); font-weight:900; letter-spacing:2px;
+    line-height:1.05; text-transform:uppercase;
+  }
+  .brand .sub{
+    margin-top:4px; font-size:13px; font-weight:700; letter-spacing:4px; text-transform:uppercase;
+    background:linear-gradient(90deg,rgba(255,255,255,.9) 0 50%,var(--red-dark) 50% 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+  }
+
+  /* ---------- SEKMELER ---------- */
+  nav{display:flex;justify-content:center;gap:6px;padding:12px;background:var(--panel);border-bottom:1px solid var(--line)}
+  nav button{background:transparent;color:var(--muted);border:1px solid var(--line);
+    padding:9px 18px;border-radius:999px;font-weight:700}
+  nav button.active{background:var(--red);border-color:var(--red);color:#fff}
+
+  main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:20px 16px 40px}
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ---------- OKUTMA EKRANI ---------- */
+  .clock{text-align:center;margin-bottom:18px}
+  .clock .time{font-size:clamp(46px,9vw,92px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:2px}
+  .clock .date{color:var(--muted);font-size:18px;margin-top:2px}
+
+  .scan-area{
+    position:relative; border-radius:22px; min-height:330px;
+    background:var(--panel); border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; transition:border-color .25s, background .25s;
+  }
+  .scan-area.in{border-color:var(--green);background:linear-gradient(180deg,rgba(31,191,107,.16),var(--panel) 60%)}
+  .scan-area.out{border-color:var(--red);background:linear-gradient(180deg,rgba(217,4,41,.2),var(--panel) 60%)}
+  .scan-area.err{border-color:var(--amber);background:linear-gradient(180deg,rgba(245,165,36,.16),var(--panel) 60%)}
+
+  .waiting{text-align:center;padding:30px}
+  .card-icon{width:150px;height:96px;margin:0 auto 20px;border-radius:12px;position:relative;
+    background:linear-gradient(90deg,var(--red) 0 50%,#fff 50% 100%);
+    box-shadow:0 10px 30px rgba(0,0,0,.5);animation:float 2.4s ease-in-out infinite}
+  .card-icon::before{content:"";position:absolute;left:16px;top:28px;width:30px;height:24px;border-radius:5px;
+    background:linear-gradient(135deg,#f7d774,#c79a2a)}
+  .card-icon::after{content:"";position:absolute;right:16px;top:20px;width:34px;height:34px;border-radius:50%;
+    border:4px solid var(--red);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(45deg)}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .waiting h2{font-size:30px;margin-bottom:6px}
+  .waiting p{color:var(--muted)}
+  .pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:8px;
+    animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,191,107,.7)}100%{box-shadow:0 0 0 14px rgba(31,191,107,0)}}
+
+  .result{display:none;width:100%;padding:28px;align-items:center;gap:28px;animation:pop .35s ease}
+  .result.show{display:flex}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .avatar{flex:0 0 150px;width:150px;height:150px;border-radius:50%;object-fit:cover;
+    background:var(--panel2);display:flex;align-items:center;justify-content:center;
+    font-size:56px;font-weight:800;color:#fff;border:5px solid var(--line)}
+  .scan-area.in .avatar{border-color:var(--green)}
+  .scan-area.out .avatar{border-color:var(--red)}
+  .info{flex:1;min-width:0}
+  .badge{display:inline-block;padding:8px 22px;border-radius:999px;font-weight:900;font-size:22px;letter-spacing:3px;margin-bottom:12px}
+  .badge.in{background:var(--green);color:#04210f}
+  .badge.out{background:var(--red);color:#fff}
+  .badge.err{background:var(--amber);color:#2b1a00}
+  .info .name{font-size:clamp(28px,4.5vw,46px);font-weight:800;line-height:1.1;word-break:break-word}
+  .info .meta{color:var(--muted);font-size:18px;margin-top:6px}
+  .info .stamp{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px}
+  .stamp div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+  .stamp small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+  .stamp b{font-size:24px;font-variant-numeric:tabular-nums}
+  .countdown{position:absolute;left:0;bottom:0;height:5px;background:currentColor;width:0}
+  .scan-area.in .countdown{color:var(--green)} .scan-area.out .countdown{color:var(--red)} .scan-area.err .countdown{color:var(--amber)}
+
+  .manual{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .manual input{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;width:260px}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+  .stat b{display:block;font-size:34px}
+  .stat span{color:var(--muted);font-size:14px}
+  .stat.g b{color:var(--green)} .stat.r b{color:var(--red)}
+
+  /* ---------- GENEL ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:20px}
+  .panel h3{font-size:20px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+  .btn:hover{background:var(--red-dark)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--muted)}
+  .btn.small{padding:6px 12px;font-size:13px}
+  .grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+  .field input,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px 12px}
+  .field input:focus,.manual input:focus{outline:2px solid var(--red);border-color:var(--red)}
+  .form-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .hint{color:var(--muted);font-size:13px;margin-top:8px}
+  .listening{color:var(--amber);font-weight:700}
+
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1px}
+  .tag.in{background:rgba(31,191,107,.18);color:var(--green)}
+  .tag.out{background:rgba(217,4,41,.2);color:#ff5c77}
+  .empty{color:var(--muted);text-align:center;padding:24px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filters input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);
+    background:#fff;color:#111;padding:12px 20px;border-radius:12px;font-weight:700;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .3s;z-index:50;border-left:6px solid var(--red)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
+
+  @media (max-width:700px){
+    .result{flex-direction:column;text-align:center}
+    .info .stamp{justify-content:center}
+    .stats{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGO + MARKA ===================== -->
+<header class="brand">
+  <svg class="logo" viewBox="0 0 100 100" aria-label="SnapStages logosu">
+    <defs>
+      <clipPath id="leftHalf"><rect x="0" y="0" width="50" height="100"/></clipPath>
+      <clipPath id="rightHalf"><rect x="50" y="0" width="50" height="100"/></clipPath>
+    </defs>
+    <!-- Dış halka: sol yarı beyaz (kırmızı zeminde), sağ yarı kırmızı (beyaz zeminde) -->
+    <circle cx="50" cy="50" r="47" fill="#ffffff" clip-path="url(#leftHalf)"/>
+    <circle cx="50" cy="50" r="47" fill="#d90429" clip-path="url(#rightHalf)"/>
+    <!-- Sahne perdesi -->
+    <g clip-path="url(#leftHalf)">
+      <path d="M14 26 Q30 30 32 74 L14 74 Z" fill="#d90429"/>
+    </g>
+    <g clip-path="url(#rightHalf)">
+      <path d="M86 26 Q70 30 68 74 L86 74 Z" fill="#ffffff"/>
+    </g>
+    <!-- Ortadaki deklanşör / yıldız -->
+    <circle cx="50" cy="44" r="17" fill="#111"/>
+    <circle cx="50" cy="44" r="11" fill="none" stroke="#fff" stroke-width="3"/>
+    <circle cx="50" cy="44" r="4" fill="#d90429"/>
+    <!-- Sahne zemini -->
+    <rect x="16" y="74" width="68" height="7" rx="2" fill="#111"/>
+  </svg>
+  <h1>SnapStages</h1>
+  <div class="sub">Personel Giriş &amp; Çıkış Sistemi</div>
+</header>
+
+<nav>
+  <button data-view="scan" class="active">Kart Okut</button>
+  <button data-view="logs">Hareketler</button>
+  <button data-view="staff">Personel</button>
+</nav>
+
+<main>
+  <!-- ===================== KART OKUTMA ===================== -->
+  <section class="view active" id="view-scan">
+    <div class="clock">
+      <div class="time" id="clockTime">00:00:00</div>
+      <div class="date" id="clockDate"></div>
+    </div>
+
+    <div class="scan-area" id="scanArea">
+      <div class="waiting" id="waiting">
+        <div class="card-icon"></div>
+        <h2>Lütfen kartınızı okutun</h2>
+        <p><span class="pulse"></span>Kart okuyucu hazır</p>
+      </div>
+
+      <div class="result" id="result">
+        <div class="avatar" id="rAvatar"></div>
+        <div class="info">
+          <span class="badge" id="rBadge">GİRİŞ</span>
+          <div class="name" id="rName"></div>
+          <div class="meta" id="rMeta"></div>
+          <div class="stamp" id="rStamp"></div>
+        </div>
+      </div>
+      <div class="countdown" id="countdown"></div>
+    </div>
+
+    <div class="manual">
+      <input id="manualCard" placeholder="Kart numarasını elle girin" autocomplete="off">
+      <button class="btn" id="manualBtn">Okut</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat g"><b id="sInside">0</b><span>Şu an içeride</span></div>
+      <div class="stat"><b id="sIn">0</b><span>Bugünkü giriş</span></div>
+      <div class="stat r"><b id="sOut">0</b><span>Bugünkü çıkış</span></div>
+    </div>
+  </section>
+
+  <!-- ===================== HAREKETLER ===================== -->
+  <section class="view" id="view-logs">
+    <div class="panel">
+      <h3>
+        <span>Giriş / Çıkış Hareketleri</span>
+        <span class="filters">
+          <input type="date" id="logDate">
+          <input type="search" id="logSearch" placeholder="İsim ara…">
+          <button class="btn small" id="exportBtn">Excel (CSV) indir</button>
+        </span>
+      </h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Saat</th><th>Durum</th><th>Ad Soyad</th><th>Departman</th><th>Görev</th><th>Kart No</th><th>Süre</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Şu An İçeride Olanlar</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ad Soyad</th><th>Departman</th><th>Giriş Saati</th><th>Geçen Süre</th></tr></thead>
+          <tbody id="insideBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PERSONEL ===================== -->
+  <section class="view" id="view-staff">
+    <div class="panel">
+      <h3 id="formTitle">Yeni Personel Ekle</h3>
+      <form id="staffForm" autocomplete="off">
+        <input type="hidden" id="fEditId">
+        <div class="grid-form">
+          <div class="field">
+            <label>Kart No *</label>
+            <input id="fCard" required placeholder="Kartı okutun veya yazın">
+          </div>
+          <div class="field"><label>Ad *</label><input id="fName" required></div>
+          <div class="field"><label>Soyad *</label><input id="fSurname" required></div>
+          <div class="field"><label>Departman</label><input id="fDept" placeholder="Örn: Prodüksiyon"></div>
+          <div class="field"><label>Görev / Ünvan</label><input id="fTitle" placeholder="Örn: Kameraman"></div>
+          <div class="field"><label>Sicil No</label><input id="fSicil"></div>
+          <div class="field"><label>Telefon</label><input id="fPhone" type="tel"></div>
+          <div class="field"><label>Fotoğraf</label><input id="fPhoto" type="file" accept="image/*"></div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn" id="saveBtn">Kaydet</button>
+          <button type="button" class="btn ghost" id="listenBtn">Kartı okutarak doldur</button>
+          <button type="button" class="btn ghost" id="cancelEdit" hidden>Vazgeç</button>
+        </div>
+        <p class="hint" id="listenHint">“Kartı okutarak doldur” butonuna basıp kartı okuyucuya yaklaştırın, kart numarası otomatik yazılır.</p>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>Kayıtlı Personel (<span id="staffCount">0</span>)</span>
+        <span class="filters">
+          <button class="btn small ghost" id="backupBtn">Yedek al</button>
+          <label class="btn small ghost" style="cursor:pointer">Yedek yükle<input type="file" id="restoreInput" accept=".json" hidden></label>
+        </span>
+      </h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ad Soyad</th><th>Kart No</th><th>Departman</th><th>Görev</th><th>Sicil</th><th>Telefon</th><th></th></tr></thead>
+          <tbody id="staffBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>© <span id="year"></span> SnapStages · Veriler bu cihazda saklanır</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= VERİ ================= */
+  var KEY_STAFF = "snapstages_staff";
+  var KEY_LOGS  = "snapstages_logs";
+  var SHOW_MS   = 6000;   // sonuç ekranda kalma süresi
+  var REPEAT_MS = 10000;  // aynı kartın tekrar okutulmasını yok sayma süresi
+
+  function load(key) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) { toast("Kayıt hatası: depolama alanı dolu olabilir (fotoğraf çok büyük?)"); return false; }
+  }
+
+  var staff = load(KEY_STAFF);
+  var logs  = load(KEY_LOGS);
+
+  function normCard(c) { return String(c || "").trim().replace(/\s+/g, "").toUpperCase(); }
+  function findByCard(card) {
+    card = normCard(card);
+    for (var i = 0; i < staff.length; i++) if (normCard(staff[i].card) === card) return staff[i];
+    return null;
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  /* ================= YARDIMCILAR ================= */
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function fmtTime(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  function dayKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function fmtDate(d) {
+    return d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  }
+  function fmtDur(ms) {
+    if (ms < 0) ms = 0;
+    var m = Math.floor(ms / 60000), h = Math.floor(m / 60);
+    return h > 0 ? h + " sa " + (m % 60) + " dk" : m + " dk";
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fullName(p) { return (p.name + " " + p.surname).trim(); }
+  function initials(p) { return ((p.name || "?").charAt(0) + (p.surname || "").charAt(0)).toLocaleUpperCase("tr-TR"); }
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3000);
+  }
+
+  /* Ses */
+  var audioCtx;
+  function beep(type) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var notes = type === "in" ? [660, 990] : type === "out" ? [880, 520] : [220, 220];
+      notes.forEach(function (f, i) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type === "err" ? "square" : "sine"; o.frequency.value = f;
+        var t0 = audioCtx.currentTime + i * 0.16;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.15);
+      });
+    } catch (e) {}
+  }
+
+  /* ================= SAAT ================= */
+  function tick() {
+    var d = new Date();
+    $("clockTime").textContent = fmtTime(d);
+    $("clockDate").textContent = fmtDate(d);
+  }
+  tick(); setInterval(tick, 1000);
+  $("year").textContent = new Date().getFullYear();
+
+  /* ================= SEKMELER ================= */
+  var currentView = "scan";
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.addEventListener("click", function () { showView(b.getAttribute("data-view")); });
+  });
+  function showView(v) {
+    currentView = v;
+    document.querySelectorAll("nav button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-view") === v);
+    });
+    document.querySelectorAll(".view").forEach(function (s) { s.classList.toggle("active", s.id === "view-" + v); });
+    if (v === "logs") renderLogs();
+    if (v === "staff") renderStaff();
+    if (v !== "staff") stopListen();
+  }
+
+  /* ================= DURUM HESAPLARI ================= */
+  // Kişinin son hareketi (tüm zamanlar) — gece vardiyası da doğru çalışır
+  function lastLogOf(staffId) {
+    for (var i = logs.length - 1; i >= 0; i--) if (logs[i].staffId === staffId) return logs[i];
+    return null;
+  }
+  function insideList() {
+    var res = [];
+    staff.forEach(function (p) {
+      var l = lastLogOf(p.id);
+      if (l && l.type === "in") res.push({ p: p, log: l });
+    });
+    return res.sort(function (a, b) { return a.log.ts - b.log.ts; });
+  }
+  function updateStats() {
+    var today = dayKey(new Date()), i = 0, o = 0;
+    logs.forEach(function (l) { if (dayKey(new Date(l.ts)) === today) { if (l.type === "in") i++; else o++; } });
+    $("sIn").textContent = i; $("sOut").textContent = o; $("sInside").textContent = insideList().length;
+  }
+
+  /* ================= KART OKUTMA İŞLEMİ ================= */
+  var lastScan = { card: "", ts: 0 };
+  var hideTimer, cdAnim;
+
+  function processCard(raw) {
+    var card = normCard(raw);
+    if (!card) return;
+    var now = Date.now();
+
+    // Aynı kart art arda okutulursa (okuyucu çift okuma) yok say
+    if (card === lastScan.card && now - lastScan.ts < REPEAT_MS) {
+      toast("Kart az önce okutuldu, lütfen bekleyin.");
+      return;
+    }
+    var p = findByCard(card);
+    if (!p) {
+      beep("err");
+      showResult("err", null, card);
+      return;
+    }
+
+    lastScan = { card: card, ts: now }; // tekrar engeli yalnızca başarılı okutmada
+
+    var prev = lastLogOf(p.id);
+    var type = prev && prev.type === "in" ? "out" : "in";
+    var entry = {
+      id: uid(), staffId: p.id, card: card, type: type, ts: now,
+      name: fullName(p), dept: p.dept || "", title: p.title || "",
+      dur: type === "out" && prev ? now - prev.ts : null
+    };
+    logs.push(entry);
+    save(KEY_LOGS, logs);
+    beep(type);
+    showResult(type, p, card, entry, prev);
+    updateStats();
+    if (currentView === "logs") renderLogs();
+  }
+
+  function showResult(kind, p, card, entry, prev) {
+    var area = $("scanArea");
+    area.classList.remove("in", "out", "err");
+    area.classList.add(kind);
+    $("waiting").style.display = "none";
+    var r = $("result");
+    r.classList.remove("show"); void r.offsetWidth; r.classList.add("show");
+
+    var av = $("rAvatar"), badge = $("rBadge");
+    badge.className = "badge " + kind;
+
+    if (kind === "err") {
+      av.innerHTML = "?";
+      badge.textContent = "TANIMSIZ KART";
+      $("rName").textContent = "Kart sistemde kayıtlı değil";
+      $("rMeta").textContent = "Kart No: " + card + " — Lütfen yöneticiye başvurun.";
+      $("rStamp").innerHTML =
+        '<div><small>Saat</small><b>' + fmtTime(new Date()) + '</b></div>' +
+        '<div style="display:flex;align-items:center"><button class="btn small" id="regNow">Bu kartı kaydet</button></div>';
+      $("regNow").onclick = function () { startNewWithCard(card); };
+    } else {
+      var d = new Date(entry.ts);
+      av.innerHTML = p.photo ? '<img src="' + p.photo + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : esc(initials(p));
+      badge.textContent = kind === "in" ? "GİRİŞ YAPILDI" : "ÇIKIŞ YAPILDI";
+      $("rName").textContent = (kind === "in" ? "Hoş geldiniz, " : "İyi günler, ") + fullName(p);
+      var meta = [p.title, p.dept, p.sicil ? "Sicil: " + p.sicil : ""].filter(Boolean).join(" · ");
+      $("rMeta").textContent = meta || "Kart No: " + card;
+      var html = '<div><small>' + (kind === "in" ? "Giriş saati" : "Çıkış saati") + '</small><b>' + fmtTime(d) + '</b></div>' +
+                 '<div><small>Tarih</small><b>' + d.toLocaleDateString("tr-TR") + '</b></div>';
+      if (kind === "out" && prev) {
+        html += '<div><small>Giriş saati</small><b>' + fmtTime(new Date(prev.ts)) + '</b></div>' +
+                '<div><small>Çalışma süresi</small><b>' + fmtDur(entry.dur) + '</b></div>';
+      }
+      $("rStamp").innerHTML = html;
+    }
+
+    // Geri sayım çubuğu
+    var cd = $("countdown");
+    cd.style.transition = "none"; cd.style.width = "100%"; void cd.offsetWidth;
+    cd.style.transition = "width " + SHOW_MS + "ms linear"; cd.style.width = "0";
+
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(resetScan, SHOW_MS);
+  }
+
+  function resetScan() {
+    $("scanArea").classList.remove("in", "out", "err");
+    $("result").classList.remove("show");
+    $("waiting").style.display = "";
+    var cd = $("countdown"); cd.style.transition = "none"; cd.style.width = "0";
+  }
+
+  /* ================= KART OKUYUCU DİNLEME =================
+     USB RFID/NFC kart okuyucular klavye gibi çalışır: kart numarasını
+     çok hızlı yazar ve sonunda Enter'a basar. Burada bu tuş akışı yakalanır. */
+  var buf = "", lastKey = 0, idleTimer, fastCount = 0;
+  var listenMode = false; // personel formunda kartla doldurma
+
+  function isTypingField(el) {
+    if (!el) return false;
+    var t = (el.tagName || "").toLowerCase();
+    return t === "input" || t === "textarea" || t === "select" || el.isContentEditable;
+  }
+
+  function flush(viaEnter) {
+    var code = buf; buf = ""; var fast = fastCount; fastCount = 0;
+    clearTimeout(idleTimer);
+    if (!code) return;
+    // Enter yoksa yalnızca hızlı yazılmış (okuyucudan gelen) uzun dizileri kabul et
+    if (!viaEnter && (code.length < 4 || fast < code.length - 2)) return;
+    if (listenMode) { $("fCard").value = normCard(code); stopListen(); toast("Kart numarası alındı: " + normCard(code)); return; }
+    if (currentView !== "scan") showView("scan");
+    processCard(code);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    // Normal bir alana yazılıyorsa (ve dinleme modu kapalıysa) karışma
+    if (!listenMode && isTypingField(document.activeElement)) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    var now = Date.now();
+    if (e.key === "Enter" || e.key === "Tab") {
+      if (buf) { e.preventDefault(); flush(true); }
+      return;
+    }
+    if (e.key.length !== 1) return;
+    if (listenMode) e.preventDefault();
+    if (now - lastKey > 300) { buf = ""; fastCount = 0; } else if (now - lastKey < 60) fastCount++;
+    lastKey = now;
+    buf += e.key;
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { flush(false); }, 250);
+  });
+
+  // Elle giriş
+  $("manualBtn").onclick = function () {
+    var v = $("manualCard").value; $("manualCard").value = "";
+    if (!normCard(v)) { toast("Kart numarası girin"); return; }
+    lastScan.ts = 0; // elle girişte tekrar engeli olmasın
+    processCard(v);
+    $("manualCard").blur();
+  };
+  $("manualCard").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $("manualBtn").click(); }
+  });
+
+  /* ================= HAREKETLER ================= */
+  $("logDate").value = dayKey(new Date());
+  $("logDate").onchange = renderLogs;
+  $("logSearch").oninput = renderLogs;
+
+  function filteredLogs() {
+    var day = $("logDate").value, q = $("logSearch").value.trim().toLocaleLowerCase("tr-TR");
+    return logs.filter(function (l) {
+      if (day && dayKey(new Date(l.ts)) !== day) return false;
+      if (q && (l.name + " " + l.dept + " " + l.card).toLocaleLowerCase("tr-TR").indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return b.ts - a.ts; });
+  }
+
+  function renderLogs() {
+    var rows = filteredLogs();
+    $("logBody").innerHTML = rows.length ? rows.map(function (l) {
+      return "<tr><td><b>" + fmtTime(new Date(l.ts)) + "</b></td>" +
+        '<td><span class="tag ' + l.type + '">' + (l.type === "in" ? "GİRİŞ" : "ÇIKIŞ") + "</span></td>" +
+        "<td>" + esc(l.name) + "</td><td>" + esc(l.dept) + "</td><td>" + esc(l.title) + "</td>" +
+        "<td>" + esc(l.card) + "</td><td>" + (l.dur != null ? fmtDur(l.dur) : "—") + "</td></tr>";
+    }).join("") : '<tr><td colspan="7" class="empty">Bu tarihte hareket yok</td></tr>';
+
+    var ins = insideList(), now = Date.now();
+    $("insideBody").innerHTML = ins.length ? ins.map(function (x) {
+      return "<tr><td>" + esc(fullName(x.p)) + "</td><td>" + esc(x.p.dept) + "</td><td>" +
+        fmtTime(new Date(x.log.ts)) + " <small style='color:var(--muted)'>" + new Date(x.log.ts).toLocaleDateString("tr-TR") +
+        "</small></td><td>" + fmtDur(now - x.log.ts) + "</td></tr>";
+    }).join("") : '<tr><td colspan="4" class="empty">İçeride kimse yok</td></tr>';
+  }
+
+  function csvCell(v) { v = String(v == null ? "" : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  $("exportBtn").onclick = function () {
+    var rows = filteredLogs().slice().reverse();
+    if (!rows.length) { toast("Dışa aktarılacak kayıt yok"); return; }
+    var lines = [["Tarih", "Saat", "Durum", "Ad Soyad", "Departman", "Görev", "Kart No", "Çalışma Süresi"].join(";")];
+    rows.forEach(function (l) {
+      var d = new Date(l.ts);
+      lines.push([d.toLocaleDateString("tr-TR"), fmtTime(d), l.type === "in" ? "GİRİŞ" : "ÇIKIŞ",
+        l.name, l.dept, l.title, l.card, l.dur != null ? fmtDur(l.dur) : ""].map(csvCell).join(";"));
+    });
+    download("﻿" + lines.join("\r\n"), "snapstages-hareketler-" + ($("logDate").value || "tum") + ".csv", "text/csv;charset=utf-8");
+  };
+
+  function download(text, name, mime) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* ================= PERSONEL ================= */
+  function renderStaff() {
+    $("staffCount").textContent = staff.length;
+    var sorted = staff.slice().sort(function (a, b) { return fullName(a).localeCompare(fullName(b), "tr"); });
+    $("staffBody").innerHTML = sorted.length ? sorted.map(function (p) {
+      return "<tr><td><b>" + esc(fullName(p)) + "</b></td><td>" + esc(p.card) + "</td><td>" + esc(p.dept) +
+        "</td><td>" + esc(p.title) + "</td><td>" + esc(p.sicil) + "</td><td>" + esc(p.phone) + "</td>" +
+        '<td><button class="btn small ghost" data-edit="' + p.id + '">Düzenle</button> ' +
+        '<button class="btn small" data-del="' + p.id + '">Sil</button></td></tr>';
+    }).join("") : '<tr><td colspan="7" class="empty">Henüz personel eklenmedi</td></tr>';
+  }
+
+  $("staffBody").addEventListener("click", function (e) {
+    var ed = e.target.getAttribute("data-edit"), del = e.target.getAttribute("data-del");
+    if (ed) editStaff(ed);
+    if (del) {
+      var p = staff.filter(function (x) { return x.id === del; })[0];
+      if (p && confirm(fullName(p) + " silinsin mi? (Geçmiş hareket kayıtları korunur)")) {
+        staff = staff.filter(function (x) { return x.id !== del; });
+        save(KEY_STAFF, staff); renderStaff(); updateStats(); toast("Personel silindi");
+      }
+    }
+  });
+
+  function resetForm() {
+    $("staffForm").reset(); $("fEditId").value = "";
+    $("formTitle").textContent = "Yeni Personel Ekle"; $("cancelEdit").hidden = true;
+  }
+  function editStaff(id) {
+    var p = staff.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+    $("fEditId").value = p.id; $("fCard").value = p.card; $("fName").value = p.name; $("fSurname").value = p.surname;
+    $("fDept").value = p.dept || ""; $("fTitle").value = p.title || ""; $("fSicil").value = p.sicil || ""; $("fPhone").value = p.phone || "";
+    $("fPhoto").value = "";
+    $("formTitle").textContent = "Personeli Düzenle: " + fullName(p); $("cancelEdit").hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("cancelEdit").onclick = resetForm;
+
+  function startNewWithCard(card) {
+    clearTimeout(hideTimer); resetScan();
+    showView("staff"); resetForm(); $("fCard").value = card; $("fName").focus();
+  }
+
+  // Fotoğrafı küçültüp sakla (depolama dolmasın)
+  function readPhoto(file, cb) {
+    if (!file) return cb(null);
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var s = 240, c = document.createElement("canvas"); c.width = c.height = s;
+        var ctx = c.getContext("2d"), m = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+        cb(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = function () { toast("Fotoğraf okunamadı"); cb(null); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
+  $("staffForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var id = $("fEditId").value, card = normCard($("fCard").value);
+    var name = $("fName").value.trim(), surname = $("fSurname").value.trim();
+    if (!card || !name || !surname) { toast("Kart no, ad ve soyad zorunludur"); return; }
+    var other = findByCard(card);
+    if (other && other.id !== id) { toast("Bu kart zaten " + fullName(other) + " adına kayıtlı!"); return; }
+
+    readPhoto($("fPhoto").files[0], function (photo) {
+      var data = {
+        card: card, name: name, surname: surname, dept: $("fDept").value.trim(), title: $("fTitle").value.trim(),
+        sicil: $("fSicil").value.trim(), phone: $("fPhone").value.trim()
+      };
+      if (id) {
+        var p = staff.filter(function (x) { return x.id === id; })[0];
+        if (p) { Object.assign(p, data); if (photo) p.photo = photo; }
+      } else {
+        data.id = uid(); data.photo = photo || ""; data.created = Date.now(); staff.push(data);
+      }
+      if (save(KEY_STAFF, staff)) {
+        toast(id ? "Personel güncellendi" : name + " " + surname + " eklendi");
+        resetForm(); renderStaff(); updateStats();
+      }
+    });
+  });
+
+  // Kartı okutarak doldurma
+  function startListen() {
+    listenMode = true; buf = "";
+    if (document.activeElement) document.activeElement.blur();
+    $("listenBtn").textContent = "Kart bekleniyor… (iptal)";
+    $("listenHint").innerHTML = '<span class="listening">Şimdi kartı okuyucuya yaklaştırın…</span>';
+  }
+  function stopListen() {
+    listenMode = false;
+    $("listenBtn").textContent = "Kartı okutarak doldur";
+    $("listenHint").textContent = "“Kartı okutarak doldur” butonuna basıp kartı okuyucuya yaklaştırın, kart numarası otomatik yazılır.";
+  }
+  $("listenBtn").onclick = function () { listenMode ? stopListen() : startListen(); };
+
+  // Yedekleme
+  $("backupBtn").onclick = function () {
+    download(JSON.stringify({ app: "SnapStages", date: new Date().toISOString(), staff: staff, logs: logs }, null, 1),
+      "snapstages-yedek-" + dayKey(new Date()) + ".json", "application/json");
+  };
+  $("restoreInput").onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var d = JSON.parse(fr.result);
+        if (!Array.isArray(d.staff) || !Array.isArray(d.logs)) throw new Error();
+        if (!confirm("Mevcut veriler yedektekiyle değiştirilsin mi?")) return;
+        staff = d.staff; logs = d.logs; save(KEY_STAFF, staff); save(KEY_LOGS, logs);
+        renderStaff(); updateStats(); toast("Yedek yüklendi");
+      } catch (err) { toast("Geçersiz yedek dosyası"); }
+    };
+    fr.readAsText(f); this.value = "";
+  };
+
+  // Başka sekmede değişiklik olursa senkronize et
+  window.addEventListener("storage", function () {
+    staff = load(KEY_STAFF); logs = load(KEY_LOGS); updateStats();
+    if (currentView === "logs") renderLogs(); if (currentView === "staff") renderStaff();
+  });
+
+  // İçeridekilerin süresi canlı güncellensin
+  setInterval(function () { if (currentView === "logs") renderLogs(); }, 30000);
+
+  updateStats();
+})();
+</script>
+</body>
+</html>
