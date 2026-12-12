@@ -269,13 +269,32 @@ dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(3px); anim
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Mobil ---------- */
+/* Kenar çubuğu ana ekranın altında durur; açılınca ana ekran sağa kayar ve alttaki menü ortaya çıkar.
+   --p: 0 (kapalı) … 1 (açık); parmakla sürüklerken JS bu değeri canlı günceller. */
 .scrim { display: none; }
 @media (max-width: 800px) {
-  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; box-shadow: 0 0 40px rgba(0,0,0,.15); margin-left: 0 !important; transform: translateX(-100%); }
-  .sidebar.open { transform: none; }
-  .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 15; opacity: 0; pointer-events: none; transition: opacity .3s; }
-  .sidebar.open + .scrim { opacity: 1; pointer-events: auto; }
+  body { --p: 0; --sw: min(84vw, 320px); }
+  body.side-open { --p: 1; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; width: var(--sw); z-index: 0; margin-left: 0 !important;
+    transform: translateX(calc((1 - var(--p)) * -28%)); opacity: calc(.4 + var(--p) * .6);
+    transition: transform .4s var(--ease), opacity .4s var(--ease);
+  }
+  .main {
+    z-index: 1; background: var(--bg); overflow: hidden;
+    transform: translateX(calc(var(--p) * var(--sw)));
+    border-radius: calc(var(--p) * 22px);
+    box-shadow: -12px 0 40px rgba(0,0,0,calc(var(--p) * .14));
+    transition: transform .4s var(--ease), border-radius .4s var(--ease), box-shadow .4s var(--ease);
+  }
+  body.dragging .sidebar, body.dragging .main, body.dragging .scrim { transition: none; }
+  .scrim {
+    display: block; position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.18);
+    opacity: var(--p); pointer-events: none; transition: opacity .4s var(--ease);
+  }
+  body.side-open .scrim { pointer-events: auto; }
   .welcome h1 { font-size: 26px; }
   .msg.user .bubble { max-width: 88%; }
   .msg .avatar { display: none; }
+  .to-bottom { bottom: 130px; }
 }

@@ -552,9 +552,10 @@ els.settings.addEventListener("close", () => {
 });
 
 // ---------- Kenar çubuğu ----------
-function closeMobileSidebar() { els.sidebar.classList.remove("open"); }
+function closeMobileSidebar() { document.body.classList.remove("side-open"); }
+function openMobileSidebar() { document.body.classList.add("side-open"); els.input.blur(); }
 $("openSidebar").onclick = () => {
-  if (isMobile()) els.sidebar.classList.add("open");
+  if (isMobile()) openMobileSidebar();
   else { state.sidebar = !state.sidebar; save(); els.sidebar.classList.toggle("collapsed", !state.sidebar); }
 };
 $("closeSidebar").onclick = () => {
@@ -562,6 +563,47 @@ $("closeSidebar").onclick = () => {
   else { state.sidebar = false; save(); els.sidebar.classList.add("collapsed"); }
 };
 $("scrim").onclick = closeMobileSidebar;
+
+// Parmakla kaydırma: soldan sağa çekince menü açılır, sağdan sola itince kapanır; ekran parmağı takip eder
+{
+  let drag = null;
+  const width = () => els.sidebar.getBoundingClientRect().width || 300;
+  document.addEventListener("touchstart", e => {
+    if (!isMobile() || e.touches.length !== 1 || els.settings.open) return;
+    const t = e.touches[0];
+    const open = document.body.classList.contains("side-open");
+    // Kapalıyken yalnızca soldaki kenardan, açıkken her yerden başlat
+    if (!open && t.clientX > 40) return;
+    drag = { x0: t.clientX, x: t.clientX, y0: t.clientY, open, p: open ? 1 : 0, t0: performance.now(), active: false };
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!drag) return;
+    const t = e.touches[0], dx = t.clientX - drag.x0, dy = t.clientY - drag.y0;
+    drag.x = t.clientX;
+    if (!drag.active) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // dikey kaydırma: dokunma
+      if (Math.abs(dx) < 8) return;
+      drag.active = true;
+      document.body.classList.add("dragging");
+    }
+    drag.p = Math.max(0, Math.min(1, (drag.open ? 1 : 0) + dx / width()));
+    document.body.style.setProperty("--p", drag.p);
+  }, { passive: true });
+  const end = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.active) return;
+    const dx = d.x - d.x0;
+    // Hızlı bir fiske yönüne göre; yavaş kaydırmada dörtte bir yol gidildiyse o yöne tamamla
+    const fast = Math.abs(dx) / (performance.now() - d.t0) > 0.3;
+    const open = fast ? dx > 0 : d.open ? d.p > 0.75 : d.p > 0.25;
+    document.body.classList.remove("dragging");
+    document.body.style.removeProperty("--p");
+    document.body.classList.toggle("side-open", open);
+  };
+  document.addEventListener("touchend", end);
+  document.addEventListener("touchcancel", end);
+}
 
 // ---------- Olaylar ----------
 els.composer.addEventListener("submit", e => {
