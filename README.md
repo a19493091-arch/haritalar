@@ -43,6 +43,10 @@ Claude (Anthropic) ile çalışan, Türkçe arayüzlü bir sohbet asistanı. Kur
 - Mobil uyumlu
 
 ## Kullanım
+**Claude içinde:** claude.ai'de yayınlanan sayfa olarak açılır; Claude hesabınla çalışır,
+API anahtarı gerekmez.
+
+**Yerelde:**
 ```bash
 python3 -m http.server 8000
 # http://localhost:8000/ai/

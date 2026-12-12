@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Zeka: Claude ile çalışan Türkçe yapay zeka asistanı.">
   <title>Zeka — Yapay Zeka Asistanı</title>
+  <meta name="claude:search" content="Zeka, Türkçe bir yapay zeka sohbet asistanı. Genel sohbet, yazım, çeviri, kod ve öğretmen modlarıyla soru sorup canlı akan yanıtlar alınır. Beyaz, sade, animasyonlu bir sohbet arayüzü; sohbet botu, AI asistan, chatbot.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="style.css">
@@ -66,10 +67,11 @@
   <dialog id="settings">
     <form method="dialog" class="settings-form">
       <h2>Ayarlar</h2>
-      <label>Anthropic API anahtarı
+      <p class="hint hosted-only" style="margin:0">Zeka, Claude hesabınla çalışır; API anahtarı gerekmez. İlk mesajda Claude'u kullanmak için izin istenir.</p>
+      <label class="local-only">Anthropic API anahtarı
         <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
       </label>
-      <p class="hint">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan Anthropic API'sine gönderilir.
+      <p class="hint local-only">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan Anthropic API'sine gönderilir.
         Anahtar almak için: console.anthropic.com → API Keys.</p>
       <label>Düşünme derinliği
         <div class="seg" id="effortSeg">
@@ -78,7 +80,7 @@
           <button type="button" data-v="high">Derin</button>
         </div>
       </label>
-      <label class="switch">Düşünme özetini göster <input type="checkbox" id="showThinking"></label>
+      <label class="switch local-only">Düşünme özetini göster <input type="checkbox" id="showThinking"></label>
       <div class="row">
         <button class="btn ghost" value="cancel">Vazgeç</button>
         <button class="btn primary" value="save">Kaydet</button>

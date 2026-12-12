@@ -1,6 +1,10 @@
 // Zeka: tarayıcıda çalışan, Claude ile konuşan Türkçe yapay zeka asistanı.
-// Sohbetler ve ayarlar localStorage'da tutulur; istekler Anthropic SDK ile doğrudan API'ye gider.
-import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
+// İki ortamda çalışır:
+//  - claude.ai içinde (artifact): görüntüleyenin kendi Claude hesabıyla, "sample" yeteneği üzerinden; anahtar gerekmez.
+//  - Yerelde: Anthropic SDK ile, kullanıcının girdiği API anahtarıyla doğrudan API'ye.
+// Sohbetler ve ayarlar localStorage'da tutulur.
+const HOSTED = typeof window.claude?.use === "function";
+let Anthropic = null; // SDK yalnızca yerel modda, ilk istekte yüklenir
 
 const MODEL = "claude-opus-5-5";
 const STORE_KEY = "zeka.v1";
@@ -42,7 +46,7 @@ const ICON = {
 
 // ---------- Durum ----------
 const state = load();
-let streaming = null; // { stream, conv } — yanıt akarken dolu
+let streaming = null; // { abort, conv } — yanıt akarken dolu
 
 function load() {
   try {
@@ -184,7 +188,7 @@ function renderSidebar() {
     li.querySelector(".name").textContent = c.title;
     li.onclick = e => {
       if (e.target.closest(".del")) {
-        if (streaming?.conv === c) streaming.stream.abort();
+        if (streaming?.conv === c) streaming.abort();
         li.classList.add("removing");
         setTimeout(() => {
           state.chats = state.chats.filter(x => x.id !== c.id);
@@ -218,7 +222,7 @@ function renderWelcome() {
       <div class="cards">${MODES[mode].cards.map(([ic, t], i) => `
         <button type="button" class="card" style="animation-delay:${200 + i * 60}ms"><span class="ic">${ic}</span>${esc(t)}</button>`).join("")}
       </div>
-      ${state.apiKey ? "" : `<div class="need-key">Başlamak için <a href="#" id="needKey">API anahtarını ekle →</a></div>`}
+      ${HOSTED || state.apiKey ? "" : `<div class="need-key">Başlamak için <a href="#" id="needKey">API anahtarını ekle →</a></div>`}
     </div>`;
   els.messages.querySelectorAll(".mode-chip").forEach(b => b.onclick = () => { state.draftMode = b.dataset.mode; save(); render(); });
   els.messages.querySelectorAll(".card").forEach(b => b.onclick = () => {
@@ -343,14 +347,29 @@ async function copy(text, btn) {
 }
 
 // ---------- API ----------
+const SAMPLE_ERRORS = {
+  not_granted: "Zeka'nın Claude'u kullanmasına izin verilmedi. Sayfayı yenileyip izin verebilirsin.",
+  sampling_disabled: "Claude bu hesapta kullanılamıyor.",
+  rate_limited: "Kullanım sınırına ulaşıldı. Biraz bekleyip tekrar dene.",
+  session_expired: "Oturumun sona erdi. Claude'a yeniden giriş yap.",
+  refused: "Bu isteğe yanıt verilemedi. Soruyu farklı şekilde sormayı deneyebilirsin.",
+  empty_completion: "Boş yanıt geldi. Soruyu biraz değiştirip tekrar dene.",
+  prompt_too_large: "Sohbet çok uzadı. Yeni bir sohbet başlat.",
+  unavailable: "Claude bu görünümde kullanılamıyor.",
+};
 function errorText(err) {
-  if (err instanceof Anthropic.AuthenticationError) return "API anahtarı geçersiz. Ayarlardan kontrol et.";
-  if (err instanceof Anthropic.PermissionDeniedError) return "Bu anahtarın bu modele erişim izni yok.";
-  if (err instanceof Anthropic.RateLimitError) return "İstek sınırına ulaşıldı. Biraz bekleyip tekrar dene.";
-  if (err instanceof Anthropic.BadRequestError) return "İstek reddedildi: " + (err.message || "geçersiz istek");
-  if (err instanceof Anthropic.InternalServerError) return "Sunucu şu an yoğun veya hata verdi. Tekrar dene.";
-  if (err instanceof Anthropic.APIConnectionError) return "Bağlantı kurulamadı. İnternet bağlantını kontrol et.";
-  if (err instanceof Anthropic.APIError) return `API hatası (${err.status ?? "?"}): ${err.message}`;
+  if (err && typeof err.code === "string" && !(Anthropic && err instanceof Anthropic.APIError)) {
+    return SAMPLE_ERRORS[err.code] || "Bağlantı kesildi ya da bir hata oluştu. Tekrar dene.";
+  }
+  if (Anthropic) {
+    if (err instanceof Anthropic.AuthenticationError) return "API anahtarı geçersiz. Ayarlardan kontrol et.";
+    if (err instanceof Anthropic.PermissionDeniedError) return "Bu anahtarın bu modele erişim izni yok.";
+    if (err instanceof Anthropic.RateLimitError) return "İstek sınırına ulaşıldı. Biraz bekleyip tekrar dene.";
+    if (err instanceof Anthropic.BadRequestError) return "İstek reddedildi: " + (err.message || "geçersiz istek");
+    if (err instanceof Anthropic.InternalServerError) return "Sunucu şu an yoğun veya hata verdi. Tekrar dene.";
+    if (err instanceof Anthropic.APIConnectionError) return "Bağlantı kurulamadı. İnternet bağlantını kontrol et.";
+    if (err instanceof Anthropic.APIError) return `API hatası (${err.status ?? "?"}): ${err.message}`;
+  }
   return "Beklenmeyen hata: " + (err?.message || err);
 }
 
@@ -376,7 +395,7 @@ function trimTail(conv, keepLastUser) {
 }
 
 function send(text) {
-  if (!state.apiKey) { openSettings(); return; }
+  if (!HOSTED && !state.apiKey) { openSettings(); return; }
   let conv = current();
   if (!conv) {
     conv = { id: crypto.randomUUID(), mode: state.draftMode, title: text.replace(/\s+/g, " ").slice(0, 48) || "Yeni sohbet", messages: [] };
@@ -404,12 +423,28 @@ function regenerate() {
   respond(conv);
 }
 
-async function respond(conv) {
-  const reply = { role: "assistant", text: "", thinking: "" };
-  const wrap = assistantEl(false);
-  fillAssistant(wrap, reply, { live: true });
-  scrollDown(true);
+// claude.ai içinde: görüntüleyenin Claude hesabıyla yanıt üretir
+const TIER = { low: "quick", medium: "default", high: "complex" };
+async function askHosted(conv, reply, signal) {
+  const sample = await claude.use("sample");
+  if (!sample) throw { code: "unavailable" };
+  const rules = { role: "user", content: "Bu sohbet boyunca şu talimatlara uy:\n" + MODES[conv.mode].system };
+  let turns = conv.messages.filter(m => !m.error && m.text).map(m => ({ role: m.role, content: m.text }));
+  // Girdi sınırını (256 KiB) aşmamak için en eski mesajları at; son mesaj kullanıcıda kalmalı
+  const size = () => new TextEncoder().encode(rules.content + turns.map(t => t.content).join("")).length;
+  while (turns.length > 1 && size() > 200000) turns.shift();
+  while (turns.length && turns[0].role !== "user") turns.shift();
+  const { text, truncated } = await sample([rules, ...turns], {
+    cache: false, signal, modelTier: TIER[state.effort] || "default",
+    onText: ({ text }) => { reply.text = text; },
+  });
+  reply.text = text;
+  if (truncated) reply.text += "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
+}
 
+// Yerelde: API anahtarıyla doğrudan Anthropic API'sine
+async function askApi(conv, reply, signal) {
+  if (!Anthropic) Anthropic = (await import("https://esm.sh/@anthropic-ai/sdk@1.20.0")).default;
   const client = new Anthropic({ apiKey: state.apiKey, dangerouslyAllowBrowser: true });
   const stream = client.beta.messages.stream({
     model: MODEL,
@@ -421,40 +456,47 @@ async function respond(conv) {
     system: MODES[conv.mode].system,
     messages: toApiMessages(conv),
   });
-  streaming = { stream, conv };
+  signal.addEventListener("abort", () => stream.abort());
+  stream.on("text", delta => { reply.text += delta; });
+  stream.on("thinking", delta => { reply.thinking += delta; });
+  const final = await stream.finalMessage();
+  if (final.stop_reason === "refusal") throw { code: "refused" };
+  reply.content = final.content;
+  if (final.stop_reason === "max_tokens") reply.text += "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
+}
+
+async function respond(conv) {
+  const reply = { role: "assistant", text: "", thinking: "" };
+  const wrap = assistantEl(false);
+  fillAssistant(wrap, reply, { live: true });
+  scrollDown(true);
+
+  const ctl = new AbortController();
+  streaming = { conv, abort: () => ctl.abort() };
   setBusy(true);
 
   // Gelen metni karakter karakter, akıcı biçimde göster (daktilo efekti)
-  let shown = 0, done = false, frame = 0, dirty = true;
+  let shown = 0, done = false, frame = 0, seenThinking = 0;
   const tick = () => {
     const target = reply.text.length;
-    if (shown < target) {
-      shown = Math.min(target, shown + Math.max(2, Math.ceil((target - shown) / 10)));
-      dirty = true;
-    }
+    let dirty = reply.thinking.length !== seenThinking;
+    seenThinking = reply.thinking.length;
+    if (shown > target) shown = target;
+    if (shown < target) { shown = Math.min(target, shown + Math.max(2, Math.ceil((target - shown) / 10))); dirty = true; }
     if (dirty && current() === conv && wrap.isConnected) {
       fillAssistant(wrap, reply, { live: true, shown });
       scrollDown(false, false);
-      dirty = false;
     }
     if (!done || shown < reply.text.length) frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
-  stream.on("text", delta => { reply.text += delta; });
-  stream.on("thinking", delta => { reply.thinking += delta; dirty = true; });
 
   try {
-    const final = await stream.finalMessage();
-    if (final.stop_reason === "refusal") {
-      reply.error = true;
-      reply.text = "Bu isteğe yanıt verilemedi. Soruyu farklı şekilde sormayı deneyebilirsin.";
-    } else {
-      reply.content = final.content;
-      if (final.stop_reason === "max_tokens") reply.text += "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
-    }
+    await (HOSTED ? askHosted(conv, reply, ctl.signal) : askApi(conv, reply, ctl.signal));
   } catch (err) {
-    if (stream.aborted || err instanceof Anthropic.APIUserAbortError) {
+    if (ctl.signal.aborted || err?.code === "cancelled" || (Anthropic && err instanceof Anthropic.APIUserAbortError)) {
       // Kullanıcı durdurdu: o ana kadar gelen metni düz metin olarak sakla
+      if (err?.text) reply.text = err.text;
       if (!reply.text) reply.text = "_(Durduruldu)_";
       reply.content = [{ type: "text", text: reply.text }];
     } else {
@@ -491,6 +533,8 @@ function paintSeg() { els.effortSeg.querySelectorAll("button").forEach(b => b.cl
 els.effortSeg.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { effortDraft = b.dataset.v; paintSeg(); } });
 
 function openSettings() {
+  document.querySelectorAll(".local-only").forEach(el => (el.hidden = HOSTED));
+  document.querySelectorAll(".hosted-only").forEach(el => (el.hidden = !HOSTED));
   els.apiKey.value = state.apiKey;
   effortDraft = state.effort; paintSeg();
   els.showThinking.checked = state.showThinking;
@@ -498,9 +542,11 @@ function openSettings() {
 }
 els.settings.addEventListener("close", () => {
   if (els.settings.returnValue !== "save") return;
-  state.apiKey = els.apiKey.value.trim();
+  if (!HOSTED) {
+    state.apiKey = els.apiKey.value.trim();
+    state.showThinking = els.showThinking.checked;
+  }
   state.effort = effortDraft;
-  state.showThinking = els.showThinking.checked;
   save(); render();
   toast("Ayarlar kaydedildi");
 });
@@ -520,7 +566,7 @@ $("scrim").onclick = closeMobileSidebar;
 // ---------- Olaylar ----------
 els.composer.addEventListener("submit", e => {
   e.preventDefault();
-  if (streaming) { streaming.stream.abort(); return; }
+  if (streaming) { streaming.abort(); return; }
   const text = els.input.value.trim();
   if (!text) return;
   els.input.value = ""; onInput();
@@ -531,7 +577,7 @@ els.input.addEventListener("keydown", e => {
 });
 els.input.addEventListener("input", onInput);
 $("newChat").onclick = () => {
-  if (streaming) streaming.stream.abort();
+  if (streaming) streaming.abort();
   state.currentId = null; save(); render();
   closeMobileSidebar(); els.input.focus();
 };
@@ -544,9 +590,9 @@ els.messages.addEventListener("scroll", () => els.toBottom.classList.toggle("sho
 els.toBottom.onclick = () => scrollDown(true);
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o") { e.preventDefault(); $("newChat").click(); }
-  if (e.key === "Escape" && streaming) streaming.stream.abort();
+  if (e.key === "Escape" && streaming) streaming.abort();
 });
 
 render();
 els.input.focus();
-if (!state.apiKey) openSettings();
+if (!HOSTED && !state.apiKey) openSettings();
