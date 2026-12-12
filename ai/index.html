@@ -3,34 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#6c4cf5">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Zeka: Claude ile çalışan Türkçe yapay zeka asistanı.">
   <title>Zeka — Yapay Zeka Asistanı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g'><stop offset='0' stop-color='%237c5cff'/><stop offset='1' stop-color='%2322c1ee'/></linearGradient></defs><circle cx='50' cy='50' r='46' fill='url(%23g)'/></svg>">
 </head>
 <body>
   <div class="layout">
     <aside class="sidebar" id="sidebar">
-      <div class="brand">✨ Zeka</div>
-      <button class="btn primary wide" id="newChat">+ Yeni sohbet</button>
+      <div class="side-head">
+        <div class="brand"><span class="orb"></span>Zeka</div>
+        <button class="icon-btn" id="closeSidebar" aria-label="Kenar çubuğunu kapat" title="Kenar çubuğunu kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+        </button>
+      </div>
+      <button class="new-chat" id="newChat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Yeni sohbet
+      </button>
+      <div class="side-label">Sohbetler</div>
       <ul class="chat-list" id="chatList"></ul>
-      <button class="btn ghost wide" id="openSettings">⚙️ Ayarlar</button>
+      <div class="side-foot">
+        <button class="side-btn" id="openSettings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          Ayarlar
+        </button>
+      </div>
     </aside>
+    <div class="scrim" id="scrim"></div>
 
     <main class="main">
       <header class="topbar">
-        <button class="icon-btn" id="toggleSidebar" aria-label="Sohbetler">☰</button>
-        <div class="title" id="chatTitle">Yeni sohbet</div>
+        <button class="icon-btn" id="openSidebar" aria-label="Kenar çubuğunu aç" title="Kenar çubuğunu aç">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+        </button>
+        <div class="title" id="chatTitle">Zeka</div>
         <span class="mode-badge" id="modeBadge"></span>
       </header>
 
       <section class="messages" id="messages" aria-live="polite"></section>
 
-      <form class="composer" id="composer">
-        <textarea id="input" rows="1" placeholder="Bir şey sor… (Enter: gönder, Shift+Enter: yeni satır)"></textarea>
-        <button class="btn primary" id="sendBtn" type="submit">Gönder</button>
-      </form>
+      <button class="to-bottom" id="toBottom" aria-label="En alta in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+
+      <div class="composer-wrap">
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="Zeka'ya bir şey sor…" aria-label="Mesaj"></textarea>
+          <button class="send" id="sendBtn" type="submit" aria-label="Gönder" disabled>
+            <svg class="ic-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            <svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+          </button>
+        </form>
+        <div class="footnote">Zeka hata yapabilir. Önemli bilgileri kontrol et.</div>
+      </div>
     </main>
   </div>
 
@@ -40,24 +69,24 @@
       <label>Anthropic API anahtarı
         <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
       </label>
-      <p class="hint">Anahtar yalnızca bu tarayıcıda (<code>localStorage</code>) saklanır ve doğrudan
-        Anthropic API'sine gönderilir. Paylaşılan bilgisayarlarda kullanma.
+      <p class="hint">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan Anthropic API'sine gönderilir.
         Anahtar almak için: console.anthropic.com → API Keys.</p>
       <label>Düşünme derinliği
-        <select id="effort">
-          <option value="low">Hızlı</option>
-          <option value="medium">Dengeli</option>
-          <option value="high">Derin</option>
-        </select>
+        <div class="seg" id="effortSeg">
+          <button type="button" data-v="low">Hızlı</button>
+          <button type="button" data-v="medium">Dengeli</button>
+          <button type="button" data-v="high">Derin</button>
+        </div>
       </label>
-      <label class="check"><input type="checkbox" id="showThinking"> Düşünme özetini göster</label>
+      <label class="switch">Düşünme özetini göster <input type="checkbox" id="showThinking"></label>
       <div class="row">
-        <button class="btn ghost" value="cancel">Kapat</button>
-        <button class="btn primary" id="saveSettings" value="save">Kaydet</button>
+        <button class="btn ghost" value="cancel">Vazgeç</button>
+        <button class="btn primary" value="save">Kaydet</button>
       </div>
     </form>
   </dialog>
 
+  <div class="toast" id="toast"></div>
   <noscript>Bu uygulama için JavaScript gerekli.</noscript>
   <script type="module" src="app.js"></script>
 </body>

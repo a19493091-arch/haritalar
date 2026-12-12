@@ -37,7 +37,10 @@ Claude (Anthropic) ile çalışan, Türkçe arayüzlü bir sohbet asistanı. Kur
 - İsteğe bağlı **düşünme özeti**, ayarlanabilir düşünme derinliği (Hızlı / Dengeli / Derin)
 - Markdown (başlık, liste, tablo, kod bloğu) gösterimi, kod ve yanıt kopyalama
 - Birden çok sohbet; hepsi tarayıcıda (`localStorage`) saklanır
-- Karanlık mod ve mobil uyum
+- Beyaz, sade tema; mesaj geçiş animasyonları, daktilo efektiyle akan yanıtlar,
+  "Düşünüyor…" parıltısı, renklendirilmiş kod blokları, yeniden oluşturma düğmesi
+- Kısayollar: Enter gönder, Shift+Enter yeni satır, Esc durdur, Ctrl+Shift+O yeni sohbet
+- Mobil uyumlu
 
 ## Kullanım
 ```bash

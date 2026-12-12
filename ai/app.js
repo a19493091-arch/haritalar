@@ -7,30 +7,37 @@ const STORE_KEY = "zeka.v1";
 
 const MODES = {
   genel: {
-    icon: "💬", name: "Genel asistan", desc: "Her konuda soru-cevap",
+    icon: "💬", name: "Genel",
     system: "Sen Zeka adında yardımsever, dürüst ve net bir yapay zeka asistanısın. Kullanıcı hangi dilde yazarsa o dilde, varsayılan olarak Türkçe yanıt ver. Gerektiğinde Markdown kullan; gereksiz uzatma.",
-    suggestions: ["Bana 3 günlük bir İstanbul gezi planı hazırla", "Kuantum bilgisayarı 5 yaşındaki birine anlat", "Haftalık sağlıklı yemek listesi öner"],
+    cards: [["🗺️", "Bana 3 günlük bir İstanbul gezi planı hazırla"], ["⚛️", "Kuantum bilgisayarı 5 yaşındaki birine anlat"], ["🥗", "Haftalık sağlıklı yemek listesi öner"], ["💡", "Hafta sonu için 5 yaratıcı aktivite fikri ver"]],
   },
   yazar: {
-    icon: "✍️", name: "Yazım yardımcısı", desc: "Metin yazma, düzeltme, özetleme",
+    icon: "✍️", name: "Yazım",
     system: "Sen deneyimli bir Türkçe editör ve yazarsın. Kullanıcının metinlerini yazar, düzeltir, sadeleştirir ve özetlersin. Düzeltme yaptığında önce düzeltilmiş metni ver, ardından kısa bir madde listesiyle neyi neden değiştirdiğini açıkla.",
-    suggestions: ["Bir iş başvurusu için ön yazı yaz", "Bu paragrafı daha akıcı hale getir:", "Şu metni 3 maddede özetle:"],
+    cards: [["📄", "Bir iş başvurusu için ön yazı yaz"], ["✨", "Bu paragrafı daha akıcı hale getir: "], ["📝", "Şu metni 3 maddede özetle: "], ["📣", "Yeni açılan bir kafe için Instagram gönderisi yaz"]],
   },
   cevirmen: {
-    icon: "🌍", name: "Çevirmen", desc: "Diller arası doğal çeviri",
+    icon: "🌍", name: "Çeviri",
     system: "Sen profesyonel bir çevirmensin. Kullanıcı bir metin verdiğinde: metin Türkçe ise İngilizceye, başka bir dildeyse Türkçeye çevir; kullanıcı hedef dil belirtirse ona uy. Yalnızca çeviriyi ver; deyim veya belirsizlik varsa sonunda tek satırlık not ekle.",
-    suggestions: ["Good things come to those who wait.", "Yarın sabah toplantıyı 10'a alabilir miyiz?", "Almancaya çevir: Nasılsın, uzun zamandır görüşmedik."],
+    cards: [["🇬🇧", "Good things come to those who wait."], ["🇹🇷", "Yarın sabah toplantıyı 10'a alabilir miyiz?"], ["🇩🇪", "Almancaya çevir: Nasılsın, uzun zamandır görüşmedik."], ["🇪🇸", "İspanyolcaya çevir: Hesabı alabilir miyiz?"]],
   },
   kod: {
-    icon: "🧑‍💻", name: "Kod yardımcısı", desc: "Kod yazma, hata ayıklama",
+    icon: "🧑‍💻", name: "Kod",
     system: "Sen kıdemli bir yazılım mühendisisin. Açıklamaları Türkçe, kodu kod bloklarında ve dil etiketiyle ver. Çalışır, okunaklı ve kısa çözümler öner; hata ayıklarken önce olası nedeni söyle.",
-    suggestions: ["Python ile bir klasördeki dosyaları tarihe göre sırala", "JavaScript'te debounce fonksiyonu yaz", "Bu SQL sorgusu neden yavaş olabilir?"],
+    cards: [["🐍", "Python ile bir klasördeki dosyaları tarihe göre sırala"], ["⏱️", "JavaScript'te debounce fonksiyonu yaz"], ["🗄️", "Bir SQL sorgusu neden yavaş çalışır?"], ["🎨", "CSS ile ortalanmış bir kart tasarla"]],
   },
   ogretmen: {
-    icon: "🎓", name: "Öğretmen", desc: "Adım adım öğretir, soru sorar",
+    icon: "🎓", name: "Öğretmen",
     system: "Sen sabırlı bir öğretmensin. Konuları adım adım, örneklerle anlat. Doğrudan cevabı vermek yerine öğrenciyi düşündüren sorular sor ve her açıklamanın sonunda anlaşıldığını kontrol eden kısa bir soru ekle. Türkçe konuş.",
-    suggestions: ["Bana türev kavramını öğret", "İngilizce present perfect nasıl kullanılır?", "Fotosentezi anlat ve beni sına"],
+    cards: [["📈", "Bana türev kavramını öğret"], ["🇬🇧", "İngilizce present perfect nasıl kullanılır?"], ["🌱", "Fotosentezi anlat ve beni sına"], ["🏛️", "Osmanlı'nın kuruluşunu kısaca anlat"]],
   },
+};
+
+const ICON = {
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
+  retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
+  trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
 };
 
 // ---------- Durum ----------
@@ -40,9 +47,9 @@ let streaming = null; // { stream, conv } — yanıt akarken dolu
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && Array.isArray(s.chats)) return s;
+    if (s && Array.isArray(s.chats)) return { sidebar: true, ...s };
   } catch { /* bozuk veri: sıfırdan başla */ }
-  return { apiKey: "", effort: "medium", showThinking: true, chats: [], currentId: null, draftMode: "genel" };
+  return { apiKey: "", effort: "medium", showThinking: true, chats: [], currentId: null, draftMode: "genel", sidebar: true };
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* kota dolu olabilir */ }
@@ -54,46 +61,75 @@ const $ = id => document.getElementById(id);
 const els = {
   sidebar: $("sidebar"), chatList: $("chatList"), messages: $("messages"), input: $("input"),
   composer: $("composer"), sendBtn: $("sendBtn"), title: $("chatTitle"), badge: $("modeBadge"),
-  settings: $("settings"), apiKey: $("apiKey"), effort: $("effort"), showThinking: $("showThinking"),
+  settings: $("settings"), apiKey: $("apiKey"), effortSeg: $("effortSeg"), showThinking: $("showThinking"),
+  toBottom: $("toBottom"), toast: $("toast"),
 };
+const isMobile = () => matchMedia("(max-width: 800px)").matches;
 
-// ---------- Güvenli, küçük Markdown dönüştürücü ----------
+// ---------- Markdown ve kod renklendirme ----------
 const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const KEYWORDS = new Set(("const let var function return if else for while do break continue switch case default new class extends import from export async await try catch finally throw typeof instanceof in of this null undefined true false " +
+  "def lambda pass elif with as yield None True False and or not is self print " +
+  "public private protected static void int float double string bool boolean char long struct enum interface package func go defer type " +
+  "SELECT FROM WHERE JOIN LEFT RIGHT INNER OUTER ON GROUP BY ORDER INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE INDEX AND OR NOT NULL AS LIMIT HAVING DISTINCT").split(" "));
+
+function highlight(code) {
+  const re = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|--[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    if (m[1]) out += `<span class="tok-c">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="tok-s">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="tok-n">${m[3]}</span>`;
+    else out += KEYWORDS.has(m[4]) ? `<span class="tok-k">${m[4]}</span>` : m[4];
+    last = re.lastIndex;
+  }
+  return out + esc(code.slice(last));
+}
 
 function inline(s) {
   // s zaten kaçışlı (escaped) metin
   return s
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/(^|[^_\w])_([^_\s][^_]*)_/g, "$1<em>$2</em>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+
+function codeBlock(lang, code) {
+  return `<div class="code"><div class="code-head"><span>${esc(lang || "kod")}</span><button type="button" class="copy-code">${ICON.copy.replace("<svg", '<svg width="14" height="14"')}<span>Kopyala</span></button></div><pre><code>${highlight(code)}</code></pre></div>`;
 }
 
 function markdown(src) {
   const out = [];
   const lines = src.replace(/\r\n/g, "\n").split("\n");
+  const isBlockStart = l => /^(```|#{1,3}\s|>|\s*([-*+]|\d+[.)])\s+|\||---+\s*$)/.test(l);
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    const fence = line.match(/^```\s*([\w+-]*)/);
+    const fence = line.match(/^```\s*([\w+#.-]*)/);
     if (fence) {
       const buf = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       i++;
-      out.push(`<pre><button class="copy-code" type="button">Kopyala</button><code>${esc(buf.join("\n"))}</code></pre>`);
+      out.push(codeBlock(fence[1], buf.join("\n")));
       continue;
     }
+    if (/^---+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
     const h = line.match(/^(#{1,3})\s+(.*)/);
     if (h) { out.push(`<h${h[1].length}>${inline(esc(h[2]))}</h${h[1].length}>`); i++; continue; }
     if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) {
       const ordered = /^\s*\d/.test(line);
+      const start = ordered ? parseInt(line, 10) : 1;
       const items = [];
       while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) {
         items.push(`<li>${inline(esc(lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/, "")))}</li>`);
         i++;
       }
-      out.push(ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
+      out.push(ordered ? `<ol start="${start}">${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
       continue;
     }
     if (/^\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
@@ -113,121 +149,197 @@ function markdown(src) {
     }
     if (!line.trim()) { i++; continue; }
     const para = [];
-    while (i < lines.length && lines[i].trim() && !/^(```|#{1,3}\s|>|\s*([-*+]|\d+[.)])\s+|\|)/.test(lines[i])) para.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) para.push(lines[i++]);
     if (!para.length) para.push(lines[i++]);
     out.push(`<p>${inline(esc(para.join("\n"))).replace(/\n/g, "<br>")}</p>`);
   }
   return out.join("");
 }
 
+// Akış sırasında imleci son metin öğesinin içine yerleştirir
+function withCursor(html) {
+  const cursor = '<span class="cursor"></span>';
+  const m = html.match(/<\/(p|li|h[1-3]|blockquote|td)>(?:<\/(?:ul|ol|tr|tbody|table)>)*$/);
+  return m ? html.slice(0, m.index) + cursor + html.slice(m.index) : html + cursor;
+}
+
 // ---------- Görünüm ----------
+function toast(text) {
+  els.toast.textContent = text;
+  els.toast.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => els.toast.classList.remove("show"), 1600);
+}
+
 function renderSidebar() {
   els.chatList.innerHTML = "";
-  for (const c of state.chats) {
+  if (!state.chats.length) {
+    els.chatList.innerHTML = `<li class="empty-list" style="cursor:default;background:none">Henüz sohbet yok</li>`;
+  }
+  state.chats.forEach((c, idx) => {
     const li = document.createElement("li");
     li.className = c.id === state.currentId ? "active" : "";
-    li.innerHTML = `<span>${MODES[c.mode]?.icon || "💬"}</span><span class="name"></span><button class="del" title="Sil" aria-label="Sohbeti sil">✕</button>`;
+    li.style.animationDelay = `${Math.min(idx, 10) * 25}ms`;
+    li.innerHTML = `<span>${MODES[c.mode]?.icon || "💬"}</span><span class="name"></span><button class="del" title="Sil" aria-label="Sohbeti sil">${ICON.trash}</button>`;
     li.querySelector(".name").textContent = c.title;
     li.onclick = e => {
       if (e.target.closest(".del")) {
-        if (!confirm("Bu sohbet silinsin mi?")) return;
-        state.chats = state.chats.filter(x => x.id !== c.id);
-        if (state.currentId === c.id) state.currentId = null;
-      } else {
-        state.currentId = c.id;
+        if (streaming?.conv === c) streaming.stream.abort();
+        li.classList.add("removing");
+        setTimeout(() => {
+          state.chats = state.chats.filter(x => x.id !== c.id);
+          if (state.currentId === c.id) state.currentId = null;
+          save(); render();
+        }, 230);
+        return;
       }
-      els.sidebar.classList.remove("open");
+      state.currentId = c.id;
+      closeMobileSidebar();
       save(); render();
     };
     els.chatList.appendChild(li);
-  }
+  });
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
 }
 
 function renderWelcome() {
   const mode = state.draftMode;
   els.messages.innerHTML = `
     <div class="welcome">
-      <h1>Merhaba! Ben Zeka ✨</h1>
-      <p>Bir mod seç ve yazmaya başla.</p>
-      <div class="modes">${Object.entries(MODES).map(([k, m]) => `
-        <button type="button" class="mode-card ${k === mode ? "selected" : ""}" data-mode="${k}">
-          <b>${m.icon} ${m.name}</b><small>${m.desc}</small>
-        </button>`).join("")}
+      <div class="orb lg"></div>
+      <h1>${greeting()}, <span class="grad">bugün ne yapalım?</span></h1>
+      <div class="modes">${Object.entries(MODES).map(([k, m], i) => `
+        <button type="button" class="mode-chip ${k === mode ? "selected" : ""}" data-mode="${k}" style="animation-delay:${80 + i * 40}ms">${m.icon} ${m.name}</button>`).join("")}
       </div>
-      <div class="suggestions">${MODES[mode].suggestions.map(s => `<button type="button">${esc(s)}</button>`).join("")}</div>
-      ${state.apiKey ? "" : `<p style="margin-top:22px">Başlamak için <a href="#" id="needKey">API anahtarını ekle</a>.</p>`}
+      <div class="cards">${MODES[mode].cards.map(([ic, t], i) => `
+        <button type="button" class="card" style="animation-delay:${200 + i * 60}ms"><span class="ic">${ic}</span>${esc(t)}</button>`).join("")}
+      </div>
+      ${state.apiKey ? "" : `<div class="need-key">Başlamak için <a href="#" id="needKey">API anahtarını ekle →</a></div>`}
     </div>`;
-  els.messages.querySelectorAll(".mode-card").forEach(b => b.onclick = () => { state.draftMode = b.dataset.mode; save(); render(); });
-  els.messages.querySelectorAll(".suggestions button").forEach(b => b.onclick = () => { els.input.value = b.textContent; autosize(); els.input.focus(); });
+  els.messages.querySelectorAll(".mode-chip").forEach(b => b.onclick = () => { state.draftMode = b.dataset.mode; save(); render(); });
+  els.messages.querySelectorAll(".card").forEach(b => b.onclick = () => {
+    els.input.value = b.textContent.trim().slice(b.querySelector(".ic").textContent.length).trim();
+    onInput(); els.input.focus();
+    els.input.setSelectionRange(els.input.value.length, els.input.value.length);
+  });
   const need = $("needKey");
   if (need) need.onclick = e => { e.preventDefault(); openSettings(); };
 }
 
-function messageEl(role) {
+function thread() {
+  let t = els.messages.querySelector(".thread");
+  if (!t) { els.messages.innerHTML = '<div class="thread"></div>'; t = els.messages.firstChild; }
+  return t;
+}
+
+function userEl(text) {
   const wrap = document.createElement("div");
-  wrap.className = `msg ${role}`;
+  wrap.className = "msg user";
   wrap.innerHTML = `<div class="bubble"></div>`;
-  els.messages.appendChild(wrap);
-  return wrap.querySelector(".bubble");
+  wrap.querySelector(".bubble").textContent = text;
+  thread().appendChild(wrap);
+  return wrap;
 }
 
-function fillAssistant(bubble, msg) {
-  const thinking = state.showThinking && msg.thinking
-    ? `<details class="thinking"><summary>💭 Düşünme özeti</summary><div>${esc(msg.thinking)}</div></details>` : "";
-  bubble.innerHTML = thinking + (msg.text ? markdown(msg.text) : `<div class="typing"><span></span><span></span><span></span></div>`);
+function assistantEl(error) {
+  const wrap = document.createElement("div");
+  wrap.className = error ? "msg error" : "msg assistant";
+  wrap.innerHTML = `<div class="avatar"><span class="orb"></span></div><div class="content"><div class="body md"></div></div>`;
+  thread().appendChild(wrap);
+  return wrap;
 }
 
-function addActions(bubble, msg) {
+function fillAssistant(wrap, msg, { live = false, shown } = {}) {
+  const body = wrap.querySelector(".body");
+  const text = shown === undefined ? msg.text : msg.text.slice(0, shown);
+  let html = "";
+  if (state.showThinking && msg.thinking) {
+    const open = body.querySelector("details.thinking")?.open ? " open" : "";
+    const label = live && !text ? `<span class="thinking-live">Düşünüyor…</span>` : "Düşünme özeti";
+    html += `<details class="thinking"${open}><summary>${label}</summary><div class="think-body">${esc(msg.thinking)}</div></details>`;
+  }
+  if (text) html += live ? withCursor(markdown(text)) : markdown(text);
+  else if (live && !(state.showThinking && msg.thinking)) html += `<span class="thinking-live">Düşünüyor…</span>`;
+  body.innerHTML = html;
+  wrap.querySelector(".avatar .orb")?.classList.toggle("busy", live);
+}
+
+function addActions(wrap, msg, isLast) {
   const bar = document.createElement("div");
   bar.className = "actions";
-  bar.innerHTML = `<button type="button" data-a="copy">📋 Kopyala</button>`;
-  bar.querySelector("[data-a=copy]").onclick = e => copy(msg.text, e.target);
-  bubble.appendChild(bar);
+  bar.innerHTML = `<button type="button" data-a="copy" title="Kopyala" aria-label="Kopyala">${ICON.copy}</button>` +
+    (isLast ? `<button type="button" data-a="retry" title="Yeniden oluştur" aria-label="Yeniden oluştur">${ICON.retry}</button>` : "");
+  bar.querySelector("[data-a=copy]").onclick = e => copy(msg.text, e.currentTarget);
+  const retry = bar.querySelector("[data-a=retry]");
+  if (retry) retry.onclick = regenerate;
+  wrap.querySelector(".content").appendChild(bar);
 }
 
 function renderMessages() {
   const conv = current();
   els.messages.innerHTML = "";
-  for (const m of conv.messages) {
-    const bubble = messageEl(m.role === "user" ? "user" : m.error ? "error" : "assistant");
-    if (m.role === "user") bubble.textContent = m.text;
-    else if (m.error) bubble.textContent = m.text;
-    else { fillAssistant(bubble, m); addActions(bubble, m); }
-  }
-  scrollDown(true);
+  conv.messages.forEach((m, idx) => {
+    if (m.role === "user") { userEl(m.text); return; }
+    const wrap = assistantEl(m.error);
+    if (m.error) wrap.querySelector(".body").textContent = m.text;
+    else fillAssistant(wrap, m);
+    const isLast = idx === conv.messages.length - 1;
+    if (!m.error || isLast) addActions(wrap, m, isLast);
+    wrap.style.animation = "none"; // geçmiş mesajlar yeniden çizilirken animasyon oynatma
+  });
+  scrollDown(true, false);
 }
 
 function render() {
   renderSidebar();
   const conv = current();
-  els.title.textContent = conv ? conv.title : "Yeni sohbet";
+  els.title.textContent = conv ? conv.title : "Zeka";
   const mode = MODES[conv ? conv.mode : state.draftMode];
   els.badge.textContent = `${mode.icon} ${mode.name}`;
   if (conv) renderMessages(); else renderWelcome();
+  els.sidebar.classList.toggle("collapsed", !state.sidebar);
   setBusy(!!streaming);
 }
 
 function setBusy(busy) {
-  els.sendBtn.textContent = busy ? "Durdur" : "Gönder";
-  els.sendBtn.className = busy ? "btn stop" : "btn primary";
+  els.sendBtn.classList.toggle("busy", busy);
+  els.sendBtn.setAttribute("aria-label", busy ? "Durdur" : "Gönder");
+  els.sendBtn.disabled = !busy && !els.input.value.trim();
 }
 
-function scrollDown(force) {
+function nearBottom() {
   const m = els.messages;
-  if (force || m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
+  return m.scrollHeight - m.scrollTop - m.clientHeight < 140;
+}
+function scrollDown(force, smooth = true) {
+  const m = els.messages;
+  if (!force && !nearBottom()) return;
+  m.style.scrollBehavior = smooth ? "smooth" : "auto";
+  m.scrollTop = m.scrollHeight;
+  m.style.scrollBehavior = "";
 }
 
-function autosize() {
+function onInput() {
   els.input.style.height = "auto";
-  els.input.style.height = Math.min(els.input.scrollHeight, 200) + "px";
+  els.input.style.height = Math.min(els.input.scrollHeight, 220) + "px";
+  setBusy(!!streaming);
 }
 
 async function copy(text, btn) {
   try {
     await navigator.clipboard.writeText(text);
-    const old = btn.textContent; btn.textContent = "✓ Kopyalandı";
-    setTimeout(() => (btn.textContent = old), 1200);
-  } catch { /* pano izni yok */ }
+    toast("Panoya kopyalandı");
+    if (btn) {
+      const old = btn.innerHTML;
+      btn.innerHTML = ICON.check + (btn.classList.contains("copy-code") ? "<span>Kopyalandı</span>" : "");
+      if (btn.classList.contains("copy-code")) btn.querySelector("svg").setAttribute("width", "14"), btn.querySelector("svg").setAttribute("height", "14");
+      setTimeout(() => (btn.innerHTML = old), 1400);
+    }
+  } catch { toast("Kopyalanamadı"); }
 }
 
 // ---------- API ----------
@@ -254,22 +366,48 @@ function toApiMessages(conv) {
   return out;
 }
 
-async function send(text) {
+// Hata mesajlarını ve sondaki yanıtsız kullanıcı mesajlarını (gerekirse) temizler
+function trimTail(conv, keepLastUser) {
+  while (conv.messages.length) {
+    const last = conv.messages.at(-1);
+    if (last.error || (!keepLastUser && last.role === "user")) conv.messages.pop();
+    else break;
+  }
+}
+
+function send(text) {
   if (!state.apiKey) { openSettings(); return; }
   let conv = current();
   if (!conv) {
-    conv = { id: crypto.randomUUID(), mode: state.draftMode, title: text.slice(0, 48) || "Yeni sohbet", messages: [] };
+    conv = { id: crypto.randomUUID(), mode: state.draftMode, title: text.replace(/\s+/g, " ").slice(0, 48) || "Yeni sohbet", messages: [] };
     state.chats.unshift(conv);
     state.currentId = conv.id;
+    renderSidebar();
+    els.title.textContent = conv.title;
+    els.messages.innerHTML = "";
   }
-  // Önceki istek hata verdiyse, art arda iki kullanıcı mesajı oluşmasın diye hatayı ve yanıtsız kalan mesajı temizle
-  while (conv.messages.length && (conv.messages.at(-1).error || conv.messages.at(-1).role === "user")) conv.messages.pop();
+  if (conv.messages.at(-1)?.error || conv.messages.at(-1)?.role === "user") { trimTail(conv, false); renderMessages(); }
   conv.messages.push({ role: "user", text });
-  save(); render();
+  save();
+  userEl(text);
+  respond(conv);
+}
 
+function regenerate() {
+  if (streaming) return;
+  const conv = current();
+  if (!conv) return;
+  trimTail(conv, true);
+  if (conv.messages.at(-1)?.role === "assistant") conv.messages.pop();
+  if (conv.messages.at(-1)?.role !== "user") return;
+  save(); renderMessages();
+  respond(conv);
+}
+
+async function respond(conv) {
   const reply = { role: "assistant", text: "", thinking: "" };
-  const bubble = messageEl("assistant");
-  fillAssistant(bubble, reply);
+  const wrap = assistantEl(false);
+  fillAssistant(wrap, reply, { live: true });
   scrollDown(true);
 
   const client = new Anthropic({ apiKey: state.apiKey, dangerouslyAllowBrowser: true });
@@ -286,13 +424,24 @@ async function send(text) {
   streaming = { stream, conv };
   setBusy(true);
 
-  let frame = 0;
-  const paint = () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => { fillAssistant(bubble, reply); scrollDown(); });
+  // Gelen metni karakter karakter, akıcı biçimde göster (daktilo efekti)
+  let shown = 0, done = false, frame = 0, dirty = true;
+  const tick = () => {
+    const target = reply.text.length;
+    if (shown < target) {
+      shown = Math.min(target, shown + Math.max(2, Math.ceil((target - shown) / 10)));
+      dirty = true;
+    }
+    if (dirty && current() === conv && wrap.isConnected) {
+      fillAssistant(wrap, reply, { live: true, shown });
+      scrollDown(false, false);
+      dirty = false;
+    }
+    if (!done || shown < reply.text.length) frame = requestAnimationFrame(tick);
   };
-  stream.on("text", delta => { reply.text += delta; paint(); });
-  stream.on("thinking", delta => { reply.thinking += delta; paint(); });
+  frame = requestAnimationFrame(tick);
+  stream.on("text", delta => { reply.text += delta; });
+  stream.on("thinking", delta => { reply.thinking += delta; dirty = true; });
 
   try {
     const final = await stream.finalMessage();
@@ -312,30 +461,61 @@ async function send(text) {
       reply.error = true;
       reply.text = errorText(err);
     }
-  } finally {
-    cancelAnimationFrame(frame);
-    streaming = null;
-    conv.messages.push(reply);
-    save();
-    if (current() === conv) render(); else renderSidebar();
-    setBusy(false);
   }
+
+  // Daktilo efekti bitene kadar bekle (en fazla ~1,5 sn), sonra son hâli çiz
+  done = true;
+  if (!reply.error) {
+    const t0 = performance.now();
+    while (shown < reply.text.length && performance.now() - t0 < 1500 && current() === conv) await new Promise(r => setTimeout(r, 30));
+  }
+  cancelAnimationFrame(frame);
+  streaming = null;
+  conv.messages.push(reply);
+  save();
+  if (current() === conv) {
+    if (reply.error) { wrap.className = "msg error"; wrap.querySelector(".body").textContent = reply.text; }
+    else fillAssistant(wrap, reply);
+    wrap.querySelector(".avatar .orb")?.classList.remove("busy");
+    addActions(wrap, reply, true);
+    // Önceki asistan mesajındaki "yeniden oluştur" düğmesini kaldır
+    thread().querySelectorAll(".msg:not(:last-child) [data-a=retry]").forEach(b => b.remove());
+    scrollDown(false);
+  }
+  setBusy(false);
 }
 
 // ---------- Ayarlar ----------
+let effortDraft = state.effort;
+function paintSeg() { els.effortSeg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === effortDraft)); }
+els.effortSeg.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { effortDraft = b.dataset.v; paintSeg(); } });
+
 function openSettings() {
   els.apiKey.value = state.apiKey;
-  els.effort.value = state.effort;
+  effortDraft = state.effort; paintSeg();
   els.showThinking.checked = state.showThinking;
   els.settings.showModal();
 }
 els.settings.addEventListener("close", () => {
   if (els.settings.returnValue !== "save") return;
   state.apiKey = els.apiKey.value.trim();
-  state.effort = els.effort.value;
+  state.effort = effortDraft;
   state.showThinking = els.showThinking.checked;
   save(); render();
+  toast("Ayarlar kaydedildi");
 });
+
+// ---------- Kenar çubuğu ----------
+function closeMobileSidebar() { els.sidebar.classList.remove("open"); }
+$("openSidebar").onclick = () => {
+  if (isMobile()) els.sidebar.classList.add("open");
+  else { state.sidebar = !state.sidebar; save(); els.sidebar.classList.toggle("collapsed", !state.sidebar); }
+};
+$("closeSidebar").onclick = () => {
+  if (isMobile()) closeMobileSidebar();
+  else { state.sidebar = false; save(); els.sidebar.classList.add("collapsed"); }
+};
+$("scrim").onclick = closeMobileSidebar;
 
 // ---------- Olaylar ----------
 els.composer.addEventListener("submit", e => {
@@ -343,24 +523,30 @@ els.composer.addEventListener("submit", e => {
   if (streaming) { streaming.stream.abort(); return; }
   const text = els.input.value.trim();
   if (!text) return;
-  els.input.value = ""; autosize();
+  els.input.value = ""; onInput();
   send(text);
 });
 els.input.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); els.composer.requestSubmit(); }
 });
-els.input.addEventListener("input", autosize);
+els.input.addEventListener("input", onInput);
 $("newChat").onclick = () => {
   if (streaming) streaming.stream.abort();
   state.currentId = null; save(); render();
-  els.sidebar.classList.remove("open"); els.input.focus();
+  closeMobileSidebar(); els.input.focus();
 };
 $("openSettings").onclick = openSettings;
-$("toggleSidebar").onclick = () => els.sidebar.classList.toggle("open");
 els.messages.addEventListener("click", e => {
   const b = e.target.closest(".copy-code");
-  if (b) copy(b.nextElementSibling.textContent, b);
+  if (b) copy(b.closest(".code").querySelector("code").textContent, b);
+});
+els.messages.addEventListener("scroll", () => els.toBottom.classList.toggle("show", !!current() && !nearBottom()));
+els.toBottom.onclick = () => scrollDown(true);
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o") { e.preventDefault(); $("newChat").click(); }
+  if (e.key === "Escape" && streaming) streaming.stream.abort();
 });
 
 render();
+els.input.focus();
 if (!state.apiKey) openSettings();
