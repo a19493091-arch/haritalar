@@ -17,9 +17,21 @@
     <aside class="sidebar" id="sidebar">
       <div class="side-head">
         <div class="brand"><span class="orb"></span>Zeka</div>
+        <div class="head-btns">
+        <button class="icon-btn search-btn" id="searchBtn" aria-label="Sohbetlerde ara" title="Sohbetlerde ara" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
         <button class="icon-btn" id="closeSidebar" aria-label="Kenar çubuğunu kapat" title="Kenar çubuğunu kapat">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
         </button>
+        </div>
+      </div>
+      <div class="search-wrap" id="searchWrap">
+        <div class="search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="searchInput" placeholder="Sohbetlerde ara" autocomplete="off" aria-label="Sohbetlerde ara" tabindex="-1">
+          <button type="button" id="searchClear" aria-label="Aramayı kapat" tabindex="-1">✕</button>
+        </div>
       </div>
       <button class="new-chat" id="newChat">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>

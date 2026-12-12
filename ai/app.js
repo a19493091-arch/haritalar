@@ -67,6 +67,7 @@ const els = {
   composer: $("composer"), sendBtn: $("sendBtn"), title: $("chatTitle"), badge: $("modeBadge"),
   settings: $("settings"), apiKey: $("apiKey"), effortSeg: $("effortSeg"), showThinking: $("showThinking"),
   toBottom: $("toBottom"), toast: $("toast"),
+  sideLabel: document.querySelector(".side-label"), searchWrap: $("searchWrap"), searchInput: $("searchInput"), searchBtn: $("searchBtn"),
 };
 const isMobile = () => matchMedia("(max-width: 800px)").matches;
 
@@ -175,17 +176,51 @@ function toast(text) {
   toast.t = setTimeout(() => els.toast.classList.remove("show"), 1600);
 }
 
+// Türkçe büyük/küçük harf ve aksan farkı gözetmeden arama
+const fold = t => t.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
+let query = "";
+
+function highlightMatch(text, q) {
+  if (!q) return esc(text);
+  const i = fold(text).indexOf(q);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+}
+
+// Başlıkta değil de mesajlarda geçiyorsa, eşleşmenin çevresinden kısa bir parça döndürür
+function snippetFor(c, q) {
+  for (const m of c.messages) {
+    if (m.error || !m.text) continue;
+    const plain = m.text.replace(/[#*_`>|]/g, "").replace(/\s+/g, " ");
+    const i = fold(plain).indexOf(q);
+    if (i >= 0) {
+      const from = Math.max(0, i - 8);
+      return (from ? "…" : "") + plain.slice(from, i + q.length + 40) + (i + q.length + 40 < plain.length ? "…" : "");
+    }
+  }
+  return null;
+}
+
 function renderSidebar() {
   els.chatList.innerHTML = "";
-  if (!state.chats.length) {
-    els.chatList.innerHTML = `<li class="empty-list" style="cursor:default;background:none">Henüz sohbet yok</li>`;
+  const q = fold(query.trim());
+  let list = state.chats.map(c => ({ c, snip: null }));
+  if (q) {
+    list = list.filter(x => {
+      if (fold(x.c.title).includes(q)) return true;
+      x.snip = snippetFor(x.c, q);
+      return !!x.snip;
+    });
   }
-  state.chats.forEach((c, idx) => {
+  els.sideLabel.textContent = q ? (list.length ? `${list.length} sonuç` : "Sonuç yok") : "Sohbetler";
+  if (!list.length) {
+    els.chatList.innerHTML = `<li class="empty-list" style="cursor:default;background:none">${q ? "Aramana uyan sohbet bulunamadı" : "Henüz sohbet yok"}</li>`;
+  }
+  list.forEach(({ c, snip }, idx) => {
     const li = document.createElement("li");
     li.className = c.id === state.currentId ? "active" : "";
     li.style.animationDelay = `${Math.min(idx, 10) * 25}ms`;
-    li.innerHTML = `<span>${MODES[c.mode]?.icon || "💬"}</span><span class="name"></span><button class="del" title="Sil" aria-label="Sohbeti sil">${ICON.trash}</button>`;
-    li.querySelector(".name").textContent = c.title;
+    li.innerHTML = `<span>${MODES[c.mode]?.icon || "💬"}</span><span class="name"><span class="t">${highlightMatch(c.title, q)}</span>${snip ? `<small class="snip">${highlightMatch(snip, q)}</small>` : ""}</span><button class="del" title="Sil" aria-label="Sohbeti sil">${ICON.trash}</button>`;
     li.onclick = e => {
       if (e.target.closest(".del")) {
         if (streaming?.conv === c) streaming.abort();
@@ -629,6 +664,23 @@ $("newChat").onclick = () => {
   closeMobileSidebar(); els.input.focus();
 };
 $("openSettings").onclick = openSettings;
+
+// ---------- Sohbet arama ----------
+function setSearch(open) {
+  els.sidebar.classList.toggle("searching", open);
+  els.searchBtn.setAttribute("aria-expanded", String(open));
+  els.searchInput.tabIndex = open ? 0 : -1;
+  $("searchClear").tabIndex = open ? 0 : -1;
+  if (open) els.searchInput.focus({ preventScroll: true });
+  else { els.searchInput.value = ""; query = ""; els.searchInput.blur(); renderSidebar(); }
+}
+els.searchBtn.onclick = () => setSearch(!els.sidebar.classList.contains("searching"));
+$("searchClear").onclick = () => setSearch(false);
+els.searchInput.addEventListener("input", () => { query = els.searchInput.value; renderSidebar(); });
+els.searchInput.addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.stopPropagation(); setSearch(false); }
+  if (e.key === "Enter") { e.preventDefault(); els.chatList.querySelector("li:not(.empty-list)")?.click(); }
+});
 $("newChatPill").onclick = () => $("newChat").click();
 els.messages.addEventListener("click", e => {
   const b = e.target.closest(".copy-code");

@@ -50,6 +50,26 @@ button { font: inherit; color: inherit; }
 }
 .sidebar.collapsed { margin-left: -268px; }
 .side-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 10px; }
+.head-btns { display: flex; align-items: center; gap: 2px; }
+.search-btn { transition: background .15s, transform .15s var(--ease), color .2s; }
+.sidebar.searching .search-btn { background: var(--hover); color: var(--ink); }
+
+/* Arama kutusu: kapalıyken yüksekliği sıfır, açılınca aşağı doğru kayarak belirir */
+.search-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s var(--ease), opacity .25s var(--ease), margin .3s var(--ease); }
+.search-wrap > * { overflow: hidden; }
+.sidebar.searching .search-wrap { grid-template-rows: 1fr; opacity: 1; margin-bottom: 8px; }
+.search-box {
+  display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; border-radius: 14px; background: #fff;
+  border: 1px solid var(--line); color: var(--muted); transition: border-color .2s, box-shadow .2s; min-height: 0;
+}
+.search-box:focus-within { border-color: #cfcfd8; box-shadow: 0 0 0 4px rgba(124,92,255,.10); }
+.search-box input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 15px; color: var(--ink); padding: 10px 0; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-box button { border: 0; background: none; color: var(--muted); cursor: pointer; width: 30px; height: 30px; border-radius: 8px; font-size: 13px; }
+.search-box button:hover { background: var(--hover); color: var(--ink); }
+.chat-list .name .t { display: block; overflow: hidden; text-overflow: ellipsis; }
+.chat-list .snip { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.chat-list mark { background: rgba(124,92,255,.18); color: inherit; border-radius: 3px; padding: 0 1px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
 .new-chat {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line);
@@ -287,6 +307,11 @@ dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(3px); anim
   .side-head { padding: 4px 4px 14px; }
   .brand { font-size: 24px; }
   .sidebar .new-chat, #closeSidebar { display: none; }
+  .search-btn { width: 50px; height: 50px; border-radius: 50%; background: #fff; border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .search-btn svg { width: 22px; height: 22px; }
+  .sidebar.searching .search-btn { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .search-box { border-radius: 16px; }
+  .search-box input { font-size: 17px; padding: 13px 0; }
   .side-label { padding: 10px 8px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
   .chat-list li { font-size: 17px; padding: 13px 8px; border-radius: 14px; color: var(--ink); }
   .chat-list .del { opacity: .5; }
