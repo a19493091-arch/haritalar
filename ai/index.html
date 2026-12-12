@@ -69,6 +69,10 @@
 
       <div class="composer-wrap">
         <div class="mode-list" id="modeList" role="radiogroup" aria-label="Ne yapmak istersin?" hidden></div>
+        <div class="img-opts" id="imgOpts" hidden>
+          <div class="opt-group" role="radiogroup" aria-label="Stil" id="optStyle"></div>
+          <div class="opt-group" role="radiogroup" aria-label="Boyut" id="optRatio"></div>
+        </div>
         <form class="composer" id="composer">
           <textarea id="input" rows="1" placeholder="Zeka'ya bir şey sor…" aria-label="Mesaj"></textarea>
           <button class="send" id="sendBtn" type="submit" aria-label="Gönder" disabled>
@@ -104,6 +108,17 @@
       </div>
     </form>
   </dialog>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <div class="lb-bar">
+      <button type="button" class="lb-btn" id="lbDownload">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>PNG indir</span>
+      </button>
+      <button type="button" class="lb-btn round" id="lbClose" aria-label="Kapat">✕</button>
+    </div>
+    <img id="lbImg" alt="Büyütülmüş görsel">
+  </div>
 
   <div class="toast" id="toast"></div>
   <noscript>Bu uygulama için JavaScript gerekli.</noscript>

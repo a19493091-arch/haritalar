@@ -20,7 +20,7 @@ const MODES = {
   gorsel: {
     icon: SVG('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'), name: "Görsel oluştur",
     placeholder: "Nasıl bir görsel istersin? (ör. gün batımında İstanbul silüeti)",
-    system: "Sen bir vektör illüstratörsün. Kullanıcının istediği görseli SVG olarak çiz. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa cümle, ardından ```svg ile başlayan bir kod bloğunda TEK ve EKSİKSİZ bir <svg> öğesi. SVG kuralları: xmlns=\"http://www.w3.org/2000/svg\" ve viewBox kullan (örneğin 0 0 800 600), width ve height yazma; <script>, olay öznitelikleri (onclick vb.), <foreignObject>, harici bağlantı, harici yazı tipi ya da <image> kullanma; renkli, ayrıntılı ve özenli çiz (degradeler, katmanlar, gölgeler kullanabilirsin). Kullanıcı fotoğraf gerçekliğinde bir görsel isterse bunun bir vektör çizim olduğunu bir cümleyle belirt. Kullanıcı değişiklik isterse görselin tamamını yeniden ver. Türkçe konuş.",
+    system: "Sen bir vektör illüstratörsün. Kullanıcının istediği görseli SVG olarak çiz. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa cümle, ardından ```svg ile başlayan bir kod bloğunda TEK ve EKSİKSİZ bir <svg> öğesi. SVG kuralları: xmlns=\"http://www.w3.org/2000/svg\" ve viewBox kullan (örneğin 0 0 800 600), width ve height yazma; <script>, olay öznitelikleri (onclick vb.), <foreignObject>, harici bağlantı, harici yazı tipi ya da <image> kullanma; renkli, ayrıntılı ve özenli çiz (degradeler, katmanlar, gölgeler kullanabilirsin). Kullanıcı fotoğraf gerçekliğinde bir görsel isterse bunun bir vektör çizim olduğunu bir cümleyle belirt. Mesajın sonunda köşeli parantez içinde «Görsel ayarları» verilirse viewBox ve stil için ona uy; bu ayar satırından yanıtında söz etme. Kullanıcı değişiklik isterse görselin tamamını yeniden ver. Türkçe konuş.",
   },
   yaz: {
     icon: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'), name: "Yaz veya düzenle",
@@ -68,7 +68,9 @@ const LEGACY_MODES = {
   },
 };
 const modeOf = key => MODES[key] || LEGACY_MODES[key] || MODES.bilgi;
-const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : modeOf(key).system);
+// Yerel sürümde "Görsel oluştur": Claude ayrıntılı bir İngilizce tarif yazar, ücretsiz Pollinations.ai servisi gerçek görseli üretir
+const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Kullanıcının istediği görseli sen çizmeyeceksin: bir yapay zeka görsel üretme servisine verilecek İngilizce bir tarif (prompt) yazacaksın. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa Türkçe cümle, ardından ```image ile başlayan bir kod bloğu. Bloğun İLK satırı, mesajdaki görsel ayarlarında verilen boyut satırı olsun (örneğin size: 1280x720); ikinci satırdan itibaren tek paragraflık, ayrıntılı İngilizce tarif yaz: konu, ortam, kompozisyon, çekim açısı, ışık, renkler, dokular, kamera ve lens, ruh hali. Kullanıcı başka bir stil istemedikçe görsel gerçekçi bir fotoğraf olsun (photorealistic photograph, natural lighting, highly detailed, sharp focus, 8k gibi ifadeler kullan). Kullanıcı açıkça istemedikçe görsele yazı veya logo koydurma. Kullanıcı değişiklik isterse önceki tarifi temel alıp güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme. Gerçek, tanınmış kişilerin gerçekçi görsellerini ya da şiddet veya cinsel içerik üretme isteklerini kibarca reddet.";
+const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" && !HOSTED ? PHOTO_SYSTEM : modeOf(key).system);
 
 const ICON = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
@@ -78,7 +80,26 @@ const ICON = {
 };
 
 // ---------- Durum ----------
+const ALL_IMG_STYLES = [
+  ["photo", "Gerçekçi", "Gerçekçi bir fotoğraf: doğal ışık, gerçek dokular ve derinlik; profesyonel kamerayla çekilmiş gibi."],
+  ["auto", "Otomatik", ""],
+  ["illus", "İllüstrasyon", "Ayrıntılı, renkli bir dijital illüstrasyon; degradeler, ışık ve gölgelerle derinlik ver."],
+  ["flat", "Düz tasarım", "Modern düz (flat) tasarım: sade geometrik şekiller, düz renk alanları, az ayrıntı, uyumlu bir renk paleti."],
+  ["cartoon", "Çizgi film", "Sevimli çizgi film tarzı: kalın koyu kontur çizgileri, canlı renkler, yuvarlak hatlar, ifadeli karakterler."],
+  ["logo", "Logo", "Bir logo/simge tasarımı: ortada tek, akılda kalıcı, sade bir işaret; en fazla 3 renk; istenirse altında kısa bir yazı."],
+  ["poster", "Poster", "Poster tasarımı: güçlü bir kompozisyon, büyük ve okunaklı başlık yazısı, dikkat çekici renkler."],
+  ["pixel", "Piksel sanatı", "Retro piksel sanatı: görseli kare piksellerden (rect öğeleri) oluştur, sınırlı bir renk paleti kullan."],
+];
+// Claude içinde gerçek fotoğraf üretilemez; "Gerçekçi" yalnızca yerel sürümde
+const IMG_STYLES = HOSTED ? ALL_IMG_STYLES.filter(x => x[0] !== "photo") : ALL_IMG_STYLES;
+const IMG_RATIOS = [
+  ["square", "Kare", "0 0 1024 1024", "1024x1024"],
+  ["wide", "Yatay", "0 0 1280 720", "1280x720"],
+  ["tall", "Dikey", "0 0 720 1280", "720x1280"],
+];
 const state = load();
+if (!IMG_STYLES.some(x => x[0] === state.imgStyle)) state.imgStyle = IMG_STYLES[0][0];
+if (!IMG_RATIOS.some(x => x[0] === state.imgRatio)) state.imgRatio = "wide";
 if (!MODES[state.draftMode]) state.draftMode = "bilgi"; // eski sürümden kalan mod seçimi
 let streaming = null; // { abort, conv } — yanıt akarken dolu
 
@@ -101,7 +122,7 @@ const els = {
   composer: $("composer"), sendBtn: $("sendBtn"), title: $("chatTitle"), badge: $("modeBadge"),
   settings: $("settings"), apiKey: $("apiKey"), effortSeg: $("effortSeg"), showThinking: $("showThinking"),
   toBottom: $("toBottom"), toast: $("toast"),
-  modeList: $("modeList"), sideLabel: document.querySelector(".side-label"), searchWrap: $("searchWrap"), searchInput: $("searchInput"), searchBtn: $("searchBtn"),
+  modeList: $("modeList"), imgOpts: $("imgOpts"), sideLabel: document.querySelector(".side-label"), searchWrap: $("searchWrap"), searchInput: $("searchInput"), searchBtn: $("searchBtn"),
 };
 const isMobile = () => matchMedia("(max-width: 800px)").matches;
 
@@ -138,12 +159,45 @@ function inline(s) {
 }
 
 // ```svg blokları resim olarak gösterilir. <img> içindeki SVG betik çalıştıramaz ve dış kaynak yükleyemez.
+const DL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+const ZOOM_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>';
+// Mesajlar yazılırken yeniden çizilir; yüklenen görsel tekrar bulanıklaşmasın diye durumu adrese göre hatırla
+const photoState = new Map(), photoSeeds = new Map();
+function hashSeed(t) { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return (h >>> 0) % 1000000; }
+function photoUrl(prompt, w, h, seed) {
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 1500))}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+}
+function photoBlock(code, closed) {
+  const lines = code.trim().split("\n");
+  const size = lines[0].match(/size:\s*(\d{2,4})\s*x\s*(\d{2,4})/i);
+  const prompt = (size ? lines.slice(1) : lines).join(" ").replace(/\s+/g, " ").trim();
+  if (!closed || !prompt) return `<div class="svg-out drawing"><div class="drawing-inner"><span class="brush"></span><span class="thinking-live">Tarif hazırlanıyor…</span></div></div>`;
+  if (HOSTED) return `<div class="svg-out photo-off"><p>Bu görsel yerel sürümde üretilmişti; Claude içinde dış servislerden görsel yüklenemiyor.</p></div>`;
+  const w = Math.min(2048, +(size?.[1] || 1024)), h = Math.min(2048, +(size?.[2] || 1024));
+  const seed = photoSeeds.get(prompt) ?? hashSeed(prompt), url = photoUrl(prompt, w, h, seed), st = photoState.get(url) || "";
+  return `<figure class="code svg-out photo ${st}" style="--ar:${w}/${h}"><button type="button" class="img-zoom" aria-label="Görseli büyüt">` +
+    `<span class="ph"><span class="brush"></span><span class="thinking-live">Görsel üretiliyor…</span></span>` +
+    `<img alt="${esc(prompt.slice(0, 120))}" src="${url}" data-w="${w}" data-h="${h}" data-seed="${seed}"></button>` +
+    `<div class="ph-err"${st === "failed" ? "" : " hidden"}><p>Görsel yüklenemedi. Servis yoğun olabilir.</p><button type="button" class="img-btn retry-img">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}<span>Tekrar dene</span></button></div>` +
+    `<figcaption><span class="cap">Pollinations.ai ile üretildi</span><span class="img-actions">` +
+    `<button type="button" class="img-btn another" title="Aynı tariften farklı bir görsel" aria-label="Farklı bir görsel">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}</button>` +
+    `<button type="button" class="img-btn zoom" title="Büyüt" aria-label="Büyüt">${ZOOM_ICON}</button>` +
+    `<button type="button" class="img-btn dl-photo" title="Görseli indir">${DL_ICON}<span>İndir</span></button>` +
+    `<button type="button" class="img-btn copy-code" title="İngilizce tarifi kopyala">${ICON.copy.replace("<svg", '<svg width="16" height="16"')}<span>Tarif</span></button>` +
+    `</span></figcaption><code hidden>${esc(prompt)}</code></figure>`;
+}
+
 function svgBlock(code, closed) {
   if (!closed || !/<svg[\s>]/i.test(code)) {
-    return `<div class="svg-out drawing"><span class="thinking-live">Görsel çiziliyor…</span></div>`;
+    return `<div class="svg-out drawing"><div class="drawing-inner"><span class="brush"></span><span class="thinking-live">Görsel çiziliyor…</span></div></div>`;
   }
   const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(code.trim());
-  return `<figure class="code svg-out"><img alt="Zeka'nın çizdiği görsel" src="${src}"><figcaption><span>Vektör görsel (SVG)</span><button type="button" class="copy-code">${ICON.copy.replace("<svg", '<svg width="14" height="14"')}<span>SVG kodunu kopyala</span></button></figcaption><code hidden>${esc(code.trim())}</code></figure>`;
+  return `<figure class="code svg-out"><button type="button" class="img-zoom" aria-label="Görseli büyüt"><img alt="Zeka'nın çizdiği görsel" src="${src}"></button>` +
+    `<figcaption><span class="cap">Vektör görsel</span><span class="img-actions">` +
+    `<button type="button" class="img-btn zoom" title="Büyüt" aria-label="Büyüt">${ZOOM_ICON}</button>` +
+    `<button type="button" class="img-btn dl-png" title="PNG olarak indir">${DL_ICON}<span>PNG</span></button>` +
+    `<button type="button" class="img-btn copy-code" title="SVG kodunu kopyala">${ICON.copy.replace("<svg", '<svg width="16" height="16"')}<span>Kod</span></button>` +
+    `</span></figcaption><code hidden>${esc(code.trim())}</code></figure>`;
 }
 
 function codeBlock(lang, code) {
@@ -164,7 +218,7 @@ function markdown(src) {
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       const closed = i < lines.length;
       i++;
-      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
+      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : /^image$/i.test(fence[1]) ? photoBlock(buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
       continue;
     }
     if (/^---+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
@@ -308,7 +362,7 @@ function renderModeList() {
   const mode = state.draftMode;
   els.modeList.innerHTML = Object.entries(MODES).map(([k, m], i) => `
     <button type="button" class="mode-row ${k === mode ? "selected" : ""}" data-mode="${k}" role="radio" aria-checked="${k === mode}" style="animation-delay:${i * 45}ms">${m.icon.replace('width="18" height="18"', 'width="22" height="22"')}<span>${esc(m.name)}</span></button>`).join("") +
-    (mode === "web" && HOSTED ? `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>` : "");
+    modeNote(mode);
   els.modeList.hidden = false;
   els.modeList.querySelectorAll(".mode-row").forEach(b => b.onclick = () => {
     state.draftMode = b.dataset.mode; save();
@@ -318,12 +372,19 @@ function renderModeList() {
       r.classList.toggle("selected", on); r.setAttribute("aria-checked", String(on));
     });
     els.modeList.querySelector(".mode-note")?.remove();
-    if (state.draftMode === "web" && HOSTED) els.modeList.insertAdjacentHTML("beforeend", `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>`);
+    els.modeList.insertAdjacentHTML("beforeend", modeNote(state.draftMode));
     const m = modeOf(state.draftMode);
     els.badge.innerHTML = `${m.icon}<span>${esc(m.name)}</span>`;
     els.input.placeholder = m.placeholder;
+    renderImageOptions();
     if (!isMobile()) els.input.focus();
   });
+}
+function modeNote(mode) {
+  if (!HOSTED) return "";
+  if (mode === "web") return `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>`;
+  if (mode === "gorsel") return `<p class="mode-note">Claude içinde görseller çizim olarak üretilir. Gerçek fotoğraf gibi görseller yerel sürümde (bilgisayarda) üretilir.</p>`;
+  return "";
 }
 function hideModeList() { els.modeList.hidden = true; els.modeList.innerHTML = ""; }
 
@@ -333,10 +394,10 @@ function thread() {
   return t;
 }
 
-function userEl(text) {
+function userEl(text, tags) {
   const wrap = document.createElement("div");
   wrap.className = "msg user";
-  wrap.innerHTML = `<div class="bubble"></div>`;
+  wrap.innerHTML = `<div class="user-col"><div class="bubble"></div>${tags ? `<div class="user-tags">${esc(tags)}</div>` : ""}</div>`;
   wrap.querySelector(".bubble").textContent = text;
   thread().appendChild(wrap);
   return wrap;
@@ -380,7 +441,7 @@ function renderMessages() {
   const conv = current();
   els.messages.innerHTML = "";
   conv.messages.forEach((m, idx) => {
-    if (m.role === "user") { userEl(m.text); return; }
+    if (m.role === "user") { userEl(m.text, m.tags); return; }
     const wrap = assistantEl(m.error);
     if (m.error) wrap.querySelector(".body").textContent = m.text;
     else fillAssistant(wrap, m);
@@ -399,6 +460,7 @@ function render() {
   els.badge.innerHTML = `${mode.icon}<span>${esc(mode.name)}</span>`;
   els.input.placeholder = mode.placeholder || "Zeka'ya bir şey sor…";
   if (conv) { hideModeList(); renderMessages(); } else renderWelcome();
+  renderImageOptions();
   els.sidebar.classList.toggle("collapsed", !state.sidebar);
   setBusy(!!streaming);
 }
@@ -473,7 +535,7 @@ function toApiMessages(conv) {
   const out = [];
   for (const m of conv.messages) {
     if (m.error) continue;
-    if (m.role === "user") out.push({ role: "user", content: m.text });
+    if (m.role === "user") out.push({ role: "user", content: m.text + (m.extra ? "\n\n" + m.extra : "") });
     else out.push({ role: "assistant", content: m.content ?? [{ type: "text", text: m.text || "…" }] });
   }
   return out;
@@ -501,9 +563,11 @@ function send(text) {
     els.messages.innerHTML = "";
   }
   if (conv.messages.at(-1)?.error || conv.messages.at(-1)?.role === "user") { trimTail(conv, false); renderMessages(); }
-  conv.messages.push({ role: "user", text });
+  const msg = { role: "user", text };
+  if (conv.mode === "gorsel") Object.assign(msg, imageOptionsFor());
+  conv.messages.push(msg);
   save();
-  userEl(text);
+  userEl(text, msg.tags);
   respond(conv);
 }
 
@@ -524,7 +588,7 @@ async function askHosted(conv, reply, signal) {
   const sample = await claude.use("sample");
   if (!sample) throw { code: "unavailable" };
   const rules = { role: "user", content: "Bu sohbet boyunca şu talimatlara uy:\n" + systemFor(conv.mode) };
-  let turns = conv.messages.filter(m => !m.error && m.text).map(m => ({ role: m.role, content: m.text }));
+  let turns = conv.messages.filter(m => !m.error && m.text).map(m => ({ role: m.role, content: m.text + (m.extra ? "\n\n" + m.extra : "") }));
   // Girdi sınırını (256 KiB) aşmamak için en eski mesajları at; son mesaj kullanıcıda kalmalı
   const size = () => new TextEncoder().encode(rules.content + turns.map(t => t.content).join("")).length;
   while (turns.length > 1 && size() > 200000) turns.shift();
@@ -727,6 +791,116 @@ $("scrim").onclick = closeMobileSidebar;
   document.addEventListener("touchcancel", end);
 }
 
+// ---------- Görsel oluşturma: stil/boyut seçenekleri, büyütme ve PNG indirme ----------
+function imageOptionsFor() {
+  const st = IMG_STYLES.find(x => x[0] === state.imgStyle), r = IMG_RATIOS.find(x => x[0] === state.imgRatio);
+  return {
+    tags: (st[0] === "auto" ? "" : st[1] + " · ") + r[1],
+    extra: HOSTED
+      ? `[Görsel ayarları — viewBox="${r[2]}" kullan (${r[1].toLowerCase()} format).${st[2] ? " Stil: " + st[2] : ""}]`
+      : `[Görsel ayarları — size: ${r[3]} (${r[1].toLowerCase()} format).${st[2] ? " Stil: " + st[2] : ""}]`,
+  };
+}
+
+function renderImageOptions() {
+  const conv = current();
+  const show = (conv ? conv.mode : state.draftMode) === "gorsel";
+  els.imgOpts.hidden = !show;
+  if (!show) return;
+  const chips = (list, key) => list.map(([k, name]) => `<button type="button" class="opt ${state[key] === k ? "on" : ""}" data-k="${k}" role="radio" aria-checked="${state[key] === k}">${esc(name)}</button>`).join("");
+  $("optStyle").innerHTML = chips(IMG_STYLES, "imgStyle");
+  $("optRatio").innerHTML = IMG_RATIOS.map(([k, name]) => `<button type="button" class="opt ratio ${state.imgRatio === k ? "on" : ""}" data-k="${k}" role="radio" aria-checked="${state.imgRatio === k}"><i class="shape ${k}"></i>${esc(name)}</button>`).join("");
+}
+els.imgOpts.addEventListener("click", e => {
+  const b = e.target.closest(".opt");
+  if (!b) return;
+  const key = b.closest("#optStyle") ? "imgStyle" : "imgRatio";
+  state[key] = b.dataset.k; save();
+  b.parentElement.querySelectorAll(".opt").forEach(o => { const on = o === b; o.classList.toggle("on", on); o.setAttribute("aria-checked", String(on)); });
+});
+
+// SVG'yi tuvale çizip PNG'ye dönüştürür (uzun kenar 2048 piksel)
+function svgToPng(svgText) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const vb = (svgText.match(/viewBox\s*=\s*["']([^"']+)["']/i)?.[1] || "").split(/[\s,]+/).map(Number);
+      let w = vb[2] || img.naturalWidth || 1024, h = vb[3] || img.naturalHeight || 1024;
+      const k = 2048 / Math.max(w, h);
+      w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      g.drawImage(img, 0, 0, w, h);
+      c.toBlob(b => (b ? resolve(b) : reject(new Error("png"))), "image/png");
+    };
+    img.onerror = () => reject(new Error("svg"));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
+  });
+}
+
+async function saveFile(filename, blob) {
+  if (HOSTED) {
+    const downloads = await claude.use("downloads");
+    if (!downloads) { toast("Bu görünümde indirme yapılamıyor"); return; }
+    try {
+      await downloads.save({ filename, data: blob });
+      toast("Görsel kaydedildi");
+    } catch (e) {
+      if (e?.code === "declined") return;
+      toast(e?.code === "host_unavailable" ? "Bu uygulamada indirilemiyor; tarayıcıda aç" : "İndirilemedi");
+    }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast("Görsel indirildi");
+}
+
+let lbSvg = "", lbSrc = "";
+async function downloadPng(svgText) {
+  const name = "zeka-gorsel-" + new Date().toLocaleDateString("tr-TR").replace(/\./g, "-") + ".png";
+  try { await saveFile(name, await svgToPng(svgText)); }
+  catch { await saveFile(name.replace(/\.png$/, ".svg"), new Blob([svgText], { type: "image/svg+xml" })); }
+}
+function openLightbox(svgText, src) {
+  lbSvg = svgText; lbSrc = src;
+  $("lbDownload").querySelector("span").textContent = svgText ? "PNG indir" : "İndir";
+  $("lbImg").src = src;
+  $("lightbox").hidden = false;
+  requestAnimationFrame(() => $("lightbox").classList.add("show"));
+}
+function closeLightbox() {
+  const lb = $("lightbox");
+  lb.classList.remove("show");
+  setTimeout(() => (lb.hidden = true), 250);
+}
+$("lbClose").onclick = closeLightbox;
+$("lightbox").addEventListener("click", e => { if (e.target.id === "lightbox" || e.target.id === "lbImg") closeLightbox(); });
+$("lbDownload").onclick = () => (lbSvg ? downloadPng(lbSvg) : downloadPhoto(lbSrc));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lightbox").hidden) closeLightbox(); });
+
+// Fotoğraf yüklenince yer tutucuyu kaldır; hata olursa "Tekrar dene" göster
+els.messages.addEventListener("load", e => {
+  const fig = e.target.closest?.(".svg-out.photo");
+  if (fig && e.target.tagName === "IMG" && e.target.getAttribute("src")) { fig.classList.add("loaded"); photoState.set(e.target.src, "loaded"); }
+}, true);
+els.messages.addEventListener("error", e => {
+  const fig = e.target.closest?.(".svg-out.photo");
+  if (fig && e.target.tagName === "IMG" && e.target.getAttribute("src")) { fig.classList.add("failed"); fig.querySelector(".ph-err").hidden = false; photoState.set(e.target.src, "failed"); }
+}, true);
+
+async function downloadPhoto(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    await saveFile("zeka-gorsel-" + Date.now() + ".jpg", await res.blob());
+  } catch { toast("İndirilemedi. Görsele basılı tutup kaydetmeyi dene."); }
+}
+
 // ---------- Olaylar ----------
 els.composer.addEventListener("submit", e => {
   e.preventDefault();
@@ -765,6 +939,24 @@ els.searchInput.addEventListener("keydown", e => {
 });
 $("newChatPill").onclick = () => $("newChat").click();
 els.messages.addEventListener("click", e => {
+  const fig = e.target.closest(".svg-out");
+  if (fig?.classList.contains("photo")) {
+    const img = fig.querySelector("img");
+    if (e.target.closest(".img-zoom, .zoom")) { if (fig.classList.contains("loaded")) openLightbox(null, img.src); return; }
+    if (e.target.closest(".dl-photo")) { downloadPhoto(img.src); return; }
+    if (e.target.closest(".another, .retry-img")) {
+      const seed = e.target.closest(".another") ? (+img.dataset.seed + 1 + Math.floor(Math.random() * 999)) % 1000000 : +img.dataset.seed;
+      const prompt = fig.querySelector("code").textContent, url = photoUrl(prompt, +img.dataset.w, +img.dataset.h, seed);
+      img.dataset.seed = seed; photoSeeds.set(prompt, seed); photoState.delete(url);
+      fig.classList.remove("loaded", "failed");
+      fig.querySelector(".ph-err").hidden = true;
+      img.src = "";
+      img.src = url;
+      return;
+    }
+  }
+  if (fig && e.target.closest(".img-zoom, .zoom")) { openLightbox(fig.querySelector("code").textContent, fig.querySelector("img").src); return; }
+  if (fig && e.target.closest(".dl-png")) { downloadPng(fig.querySelector("code").textContent); return; }
   const b = e.target.closest(".copy-code");
   if (b) copy(b.closest(".code").querySelector("code").textContent, b);
 });
