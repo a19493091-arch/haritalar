@@ -192,10 +192,26 @@ details.thinking .think-body { white-space: pre-wrap; color: var(--muted); paddi
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 .welcome h1 { font-size: 32px; font-weight: 650; letter-spacing: -.02em; margin: 0 0 28px; animation: rise .6s var(--ease) both; }
 .welcome h1 .grad { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.modes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 22px; }
+.modes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 620px; }
+.mode-chip .mi, .mode-badge .mi { flex-shrink: 0; }
+.mode-chip .mi { color: var(--ink-2); transition: color .2s; }
+.mode-chip.selected .mi { color: #fff; }
+.mode-badge { display: inline-flex; align-items: center; gap: 6px; }
+.mode-badge .mi { width: 15px; height: 15px; }
+.mode-note { margin: 18px 0 0; max-width: 460px; font-size: 13px; color: var(--muted); line-height: 1.5; animation: fadeIn .3s var(--ease); }
+.chat-list li > span:first-child { display: grid; place-items: center; width: 22px; color: var(--muted); }
+.chat-list li > span:first-child .mi { width: 17px; height: 17px; }
+
+/* Zeka'nın çizdiği SVG görseller */
+.svg-out { margin: 0 0 1em; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; animation: rise .45s var(--ease) both; }
+.svg-out img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; background: repeating-conic-gradient(#f6f6f8 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
+.svg-out figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.svg-out .copy-code { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink-2); cursor: pointer; font-size: 13px; padding: 6px 10px; border-radius: 9px; }
+.svg-out .copy-code:hover { background: var(--hover); }
+.svg-out.drawing { display: grid; place-items: center; aspect-ratio: 4 / 3; max-height: 320px; background: linear-gradient(110deg, #f4f4f7 30%, #fbfbfd 50%, #f4f4f7 70%); background-size: 250% 100%; animation: shimmer 1.6s linear infinite; }
 .mode-chip {
-  border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 99px; cursor: pointer; font-size: 14px;
-  display: flex; align-items: center; gap: 6px; transition: all .2s var(--ease); animation: rise .5s var(--ease) both;
+  border: 1px solid var(--line); background: #fff; padding: 11px 18px; border-radius: 99px; cursor: pointer; font-size: 15px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px; min-height: 44px; transition: all .2s var(--ease); animation: rise .5s var(--ease) both;
 }
 .mode-chip:hover { border-color: #cfcfd8; transform: translateY(-1px); box-shadow: var(--shadow); }
 .mode-chip.selected { background: var(--ink); border-color: var(--ink); color: #fff; }

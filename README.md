@@ -32,7 +32,9 @@ aynı yapıda bir kurs ekle.
 Claude (Anthropic) ile çalışan, Türkçe arayüzlü bir sohbet asistanı. Kurulum gerektirmez.
 
 ## Özellikler
-- **5 mod:** Genel asistan, Yazım yardımcısı, Çevirmen, Kod yardımcısı, Öğretmen
+- **5 mod:** Bilgi edin, Görsel oluştur (SVG çizim), Yaz veya düzenle, Web'de ara
+  (yerelde gerçek web araması ve kaynaklar; claude.ai içinde internet erişimi olmadığından
+  bilgiye dayalı yanıt ve uyarı), Eskiyi araştır (tarih araştırması)
 - Yanıtlar **canlı akış** (streaming) ile gelir; istenirse **durdurulabilir**
 - İsteğe bağlı **düşünme özeti**, ayarlanabilir düşünme derinliği (Hızlı / Dengeli / Derin)
 - Markdown (başlık, liste, tablo, kod bloğu) gösterimi, kod ve yanıt kopyalama

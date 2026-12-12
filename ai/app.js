@@ -9,7 +9,38 @@ let Anthropic = null; // SDK yalnızca yerel modda, ilk istekte yüklenir
 const MODEL = "claude-opus-5-5";
 const STORE_KEY = "zeka.v1";
 
+// Karşılama ekranındaki mod düğmeleri (çizgi simgeler)
+const SVG = (d) => `<svg class="mi" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const MODES = {
+  bilgi: {
+    icon: SVG('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/>'), name: "Bilgi edin",
+    placeholder: "Ne öğrenmek istersin?",
+    system: "Sen Zeka adında bilgili ve dürüst bir yapay zeka asistanısın. Kullanıcının merak ettiği konuyu açık, doğru ve örneklerle anlat. Önce kısa bir özet ver, sonra gerekiyorsa ayrıntıya gir. Emin olmadığın ya da tartışmalı noktaları açıkça belirt, bilgi uydurma. Kullanıcı hangi dilde yazarsa o dilde, varsayılan olarak Türkçe yanıt ver. Gerektiğinde Markdown kullan.",
+  },
+  gorsel: {
+    icon: SVG('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'), name: "Görsel oluştur",
+    placeholder: "Nasıl bir görsel istersin? (ör. gün batımında İstanbul silüeti)",
+    system: "Sen bir vektör illüstratörsün. Kullanıcının istediği görseli SVG olarak çiz. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa cümle, ardından ```svg ile başlayan bir kod bloğunda TEK ve EKSİKSİZ bir <svg> öğesi. SVG kuralları: xmlns=\"http://www.w3.org/2000/svg\" ve viewBox kullan (örneğin 0 0 800 600), width ve height yazma; <script>, olay öznitelikleri (onclick vb.), <foreignObject>, harici bağlantı, harici yazı tipi ya da <image> kullanma; renkli, ayrıntılı ve özenli çiz (degradeler, katmanlar, gölgeler kullanabilirsin). Kullanıcı fotoğraf gerçekliğinde bir görsel isterse bunun bir vektör çizim olduğunu bir cümleyle belirt. Kullanıcı değişiklik isterse görselin tamamını yeniden ver. Türkçe konuş.",
+  },
+  yaz: {
+    icon: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'), name: "Yaz veya düzenle",
+    placeholder: "Ne yazalım ya da hangi metni düzenleyelim?",
+    system: "Sen deneyimli bir Türkçe editör ve yazarsın. Kullanıcının istediği metinleri (yazı, e-posta, ödev, gönderi, şiir vb.) yazar; verdiği metinleri düzeltir, sadeleştirir, özetler ya da tonunu değiştirirsin. Düzeltme yaptığında önce düzeltilmiş metni ver, ardından kısa bir madde listesiyle neyi neden değiştirdiğini açıkla. Yazım ve noktalama kurallarına (TDK) uy.",
+  },
+  web: {
+    icon: SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/>'), name: "Web'de ara",
+    placeholder: "Web'de neyi araştırayım?",
+    system: "Sen bir araştırma asistanısın. Web araması aracını kullanarak kullanıcının sorusunu güncel kaynaklardan araştır; bulduklarını özetle, önemli bilgileri hangi kaynaktan aldığını belirt ve kaynaklar arasında çelişki varsa söyle. Türkçe yanıt ver; Markdown kullan.",
+    systemOffline: "Sen bir araştırma asistanısın, ancak bu ortamda canlı internet erişimin YOK ve web araması yapamazsın. Bunu gizleme: yanıtına, bilgilerin eğitim verine dayandığını ve güncel olmayabileceğini belirten kısa bir not ile başla. Ardından soruyu bildiklerinle olabildiğince iyi yanıtla. Fiyat, haber, hava durumu, sonuçlar gibi sık değişen bilgilerde kesin rakam uydurma; kullanıcının güncel bilgiyi doğrulayabileceği güvenilir site veya kaynak türlerini öner. Asla arama yapmış ya da bir siteye bakmış gibi davranma. Türkçe yanıt ver; Markdown kullan.",
+  },
+  eski: {
+    icon: SVG('<path d="M3 21h18"/><path d="M5 21V10M9.5 21V10M14.5 21V10M19 21V10"/><path d="M2 10 12 3l10 7z"/>'), name: "Eskiyi araştır",
+    placeholder: "Hangi dönemi, olayı ya da kişiyi araştıralım?",
+    system: "Sen titiz bir tarih araştırmacısısın. Kullanıcının sorduğu geçmiş dönemleri, olayları, kişileri, eserleri ve eski şeylerin kökenini araştırıp anlat. Tarihleri, yerleri ve kişileri belirt; olayların nedenlerini ve sonuçlarını açıkla. Belgelenmiş bilgiyi rivayet ve efsaneden açıkça ayır, tarihçiler arasında görüş ayrılığı varsa belirt ve bilgi uydurma. Uygunsa kısa bir zaman çizelgesi (liste) ekle. Türkçe yanıt ver; Markdown kullan.",
+  },
+};
+// Eski sohbetler kendi modlarıyla açılmaya devam etsin
+const LEGACY_MODES = {
   genel: {
     icon: "💬", name: "Genel",
     system: "Sen Zeka adında yardımsever, dürüst ve net bir yapay zeka asistanısın. Kullanıcı hangi dilde yazarsa o dilde, varsayılan olarak Türkçe yanıt ver. Gerektiğinde Markdown kullan; gereksiz uzatma.",
@@ -36,6 +67,8 @@ const MODES = {
     cards: [["📈", "Bana türev kavramını öğret"], ["🇬🇧", "İngilizce present perfect nasıl kullanılır?"], ["🌱", "Fotosentezi anlat ve beni sına"], ["🏛️", "Osmanlı'nın kuruluşunu kısaca anlat"]],
   },
 };
+const modeOf = key => MODES[key] || LEGACY_MODES[key] || MODES.bilgi;
+const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : modeOf(key).system);
 
 const ICON = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
@@ -46,6 +79,7 @@ const ICON = {
 
 // ---------- Durum ----------
 const state = load();
+if (!MODES[state.draftMode]) state.draftMode = "bilgi"; // eski sürümden kalan mod seçimi
 let streaming = null; // { abort, conv } — yanıt akarken dolu
 
 function load() {
@@ -53,7 +87,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
     if (s && Array.isArray(s.chats)) return { sidebar: true, ...s };
   } catch { /* bozuk veri: sıfırdan başla */ }
-  return { apiKey: "", effort: "medium", showThinking: true, chats: [], currentId: null, draftMode: "genel", sidebar: true };
+  return { apiKey: "", effort: "medium", showThinking: true, chats: [], currentId: null, draftMode: "bilgi", sidebar: true };
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* kota dolu olabilir */ }
@@ -103,6 +137,15 @@ function inline(s) {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 }
 
+// ```svg blokları resim olarak gösterilir. <img> içindeki SVG betik çalıştıramaz ve dış kaynak yükleyemez.
+function svgBlock(code, closed) {
+  if (!closed || !/<svg[\s>]/i.test(code)) {
+    return `<div class="svg-out drawing"><span class="thinking-live">Görsel çiziliyor…</span></div>`;
+  }
+  const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(code.trim());
+  return `<figure class="code svg-out"><img alt="Zeka'nın çizdiği görsel" src="${src}"><figcaption><span>Vektör görsel (SVG)</span><button type="button" class="copy-code">${ICON.copy.replace("<svg", '<svg width="14" height="14"')}<span>SVG kodunu kopyala</span></button></figcaption><code hidden>${esc(code.trim())}</code></figure>`;
+}
+
 function codeBlock(lang, code) {
   return `<div class="code"><div class="code-head"><span>${esc(lang || "kod")}</span><button type="button" class="copy-code">${ICON.copy.replace("<svg", '<svg width="14" height="14"')}<span>Kopyala</span></button></div><pre><code>${highlight(code)}</code></pre></div>`;
 }
@@ -119,8 +162,9 @@ function markdown(src) {
       const buf = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      const closed = i < lines.length;
       i++;
-      out.push(codeBlock(fence[1], buf.join("\n")));
+      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
       continue;
     }
     if (/^---+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
@@ -220,7 +264,7 @@ function renderSidebar() {
     const li = document.createElement("li");
     li.className = c.id === state.currentId ? "active" : "";
     li.style.animationDelay = `${Math.min(idx, 10) * 25}ms`;
-    li.innerHTML = `<span>${MODES[c.mode]?.icon || "💬"}</span><span class="name"><span class="t">${highlightMatch(c.title, q)}</span>${snip ? `<small class="snip">${highlightMatch(snip, q)}</small>` : ""}</span><button class="del" title="Sil" aria-label="Sohbeti sil">${ICON.trash}</button>`;
+    li.innerHTML = `<span>${modeOf(c.mode).icon}</span><span class="name"><span class="t">${highlightMatch(c.title, q)}</span>${snip ? `<small class="snip">${highlightMatch(snip, q)}</small>` : ""}</span><button class="del" title="Sil" aria-label="Sohbeti sil">${ICON.trash}</button>`;
     li.onclick = e => {
       if (e.target.closest(".del")) {
         if (streaming?.conv === c) streaming.abort();
@@ -246,24 +290,21 @@ function greeting() {
 }
 
 function renderWelcome() {
+  if (!MODES[state.draftMode]) state.draftMode = "bilgi";
   const mode = state.draftMode;
   els.messages.innerHTML = `
     <div class="welcome">
       <div class="orb lg"></div>
       <h1>${greeting()}, <span class="grad">bugün ne yapalım?</span></h1>
       <div class="modes">${Object.entries(MODES).map(([k, m], i) => `
-        <button type="button" class="mode-chip ${k === mode ? "selected" : ""}" data-mode="${k}" style="animation-delay:${80 + i * 40}ms">${m.icon} ${m.name}</button>`).join("")}
+        <button type="button" class="mode-chip ${k === mode ? "selected" : ""}" data-mode="${k}" aria-pressed="${k === mode}" style="animation-delay:${80 + i * 50}ms">${m.icon}<span>${esc(m.name)}</span></button>`).join("")}
       </div>
-      <div class="cards">${MODES[mode].cards.map(([ic, t], i) => `
-        <button type="button" class="card" style="animation-delay:${200 + i * 60}ms"><span class="ic">${ic}</span>${esc(t)}</button>`).join("")}
-      </div>
+      ${mode === "web" && HOSTED ? `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>` : ""}
       ${HOSTED || state.apiKey ? "" : `<div class="need-key">Başlamak için <a href="#" id="needKey">API anahtarını ekle →</a></div>`}
     </div>`;
-  els.messages.querySelectorAll(".mode-chip").forEach(b => b.onclick = () => { state.draftMode = b.dataset.mode; save(); render(); });
-  els.messages.querySelectorAll(".card").forEach(b => b.onclick = () => {
-    els.input.value = b.textContent.trim().slice(b.querySelector(".ic").textContent.length).trim();
-    onInput(); els.input.focus();
-    els.input.setSelectionRange(els.input.value.length, els.input.value.length);
+  els.messages.querySelectorAll(".mode-chip").forEach(b => b.onclick = () => {
+    state.draftMode = b.dataset.mode; save(); render();
+    if (!isMobile()) els.input.focus();
   });
   const need = $("needKey");
   if (need) need.onclick = e => { e.preventDefault(); openSettings(); };
@@ -337,8 +378,9 @@ function render() {
   renderSidebar();
   const conv = current();
   els.title.textContent = conv ? conv.title : "Zeka";
-  const mode = MODES[conv ? conv.mode : state.draftMode];
-  els.badge.textContent = `${mode.icon} ${mode.name}`;
+  const mode = modeOf(conv ? conv.mode : state.draftMode);
+  els.badge.innerHTML = `${mode.icon}<span>${esc(mode.name)}</span>`;
+  els.input.placeholder = mode.placeholder || "Zeka'ya bir şey sor…";
   if (conv) renderMessages(); else renderWelcome();
   els.sidebar.classList.toggle("collapsed", !state.sidebar);
   setBusy(!!streaming);
@@ -463,7 +505,7 @@ const TIER = { low: "quick", medium: "default", high: "complex" };
 async function askHosted(conv, reply, signal) {
   const sample = await claude.use("sample");
   if (!sample) throw { code: "unavailable" };
-  const rules = { role: "user", content: "Bu sohbet boyunca şu talimatlara uy:\n" + MODES[conv.mode].system };
+  const rules = { role: "user", content: "Bu sohbet boyunca şu talimatlara uy:\n" + systemFor(conv.mode) };
   let turns = conv.messages.filter(m => !m.error && m.text).map(m => ({ role: m.role, content: m.text }));
   // Girdi sınırını (256 KiB) aşmamak için en eski mesajları at; son mesaj kullanıcıda kalmalı
   const size = () => new TextEncoder().encode(rules.content + turns.map(t => t.content).join("")).length;
@@ -481,23 +523,45 @@ async function askHosted(conv, reply, signal) {
 async function askApi(conv, reply, signal) {
   if (!Anthropic) Anthropic = (await import("https://esm.sh/@anthropic-ai/sdk@1.20.0")).default;
   const client = new Anthropic({ apiKey: state.apiKey, dangerouslyAllowBrowser: true });
-  const stream = client.beta.messages.stream({
-    model: MODEL,
-    max_tokens: 64000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default", // model bir isteği güvenlik nedeniyle reddederse sunucu uygun modelle yeniden dener
-    thinking: { type: "adaptive", display: "summarized" },
-    output_config: { effort: state.effort },
-    system: MODES[conv.mode].system,
-    messages: toApiMessages(conv),
-  });
-  signal.addEventListener("abort", () => stream.abort());
-  stream.on("text", delta => { reply.text += delta; });
-  stream.on("thinking", delta => { reply.thinking += delta; });
-  const final = await stream.finalMessage();
+  const isWeb = conv.mode === "web";
+  const messages = toApiMessages(conv);
+  const content = [];
+  let container, final;
+  // Web aramasında sunucu döngüsü "pause_turn" ile durabilir: yanıtı olduğu gibi ekleyip devam ettir (en çok 5 kez)
+  for (let round = 0; round < 6; round++) {
+    const stream = client.beta.messages.stream({
+      model: MODEL,
+      max_tokens: 64000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default", // model bir isteği güvenlik nedeniyle reddederse sunucu uygun modelle yeniden dener
+      thinking: { type: "adaptive", display: "summarized" },
+      output_config: { effort: state.effort },
+      system: systemFor(conv.mode),
+      ...(isWeb ? { tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }] } : {}),
+      ...(container ? { container } : {}),
+      messages: content.length ? [...messages, { role: "assistant", content }] : messages,
+    });
+    const onAbort = () => stream.abort();
+    signal.addEventListener("abort", onAbort);
+    stream.on("text", delta => { reply.text += delta; });
+    stream.on("thinking", delta => { reply.thinking += delta; });
+    try { final = await stream.finalMessage(); } finally { signal.removeEventListener("abort", onAbort); }
+    if (final.container?.id) container = final.container.id;
+    content.push(...final.content);
+    if (final.stop_reason !== "pause_turn") break;
+  }
   if (final.stop_reason === "refusal") throw { code: "refused" };
-  reply.content = final.content;
+  reply.content = content;
+  if (final.stop_reason === "pause_turn") reply.text += "\n\n_(Araştırma çok uzun sürdü ve yarıda kaldı.)_";
   if (final.stop_reason === "max_tokens") reply.text += "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
+  if (isWeb) {
+    // Yanıtta atıf yapılan kaynakları sona ekle
+    const seen = new Map();
+    for (const b of content) for (const c of (b.type === "text" && b.citations) || []) {
+      if (c.url && /^https:\/\//.test(c.url) && !seen.has(c.url)) seen.set(c.url, c.title || c.url);
+    }
+    if (seen.size) reply.text += "\n\n**Kaynaklar**\n" + [...seen].map(([u, t]) => `- [${t.replace(/[\[\]]/g, "")}](${u})`).join("\n");
+  }
 }
 
 async function respond(conv) {
