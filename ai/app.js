@@ -624,6 +624,7 @@ $("newChat").onclick = () => {
   closeMobileSidebar(); els.input.focus();
 };
 $("openSettings").onclick = openSettings;
+$("newChatPill").onclick = () => $("newChat").click();
 els.messages.addEventListener("click", e => {
   const b = e.target.closest(".copy-code");
   if (b) copy(b.closest(".code").querySelector("code").textContent, b);

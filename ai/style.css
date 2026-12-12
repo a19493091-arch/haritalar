@@ -269,30 +269,59 @@ dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(3px); anim
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Mobil ---------- */
-/* Kenar çubuğu ana ekranın altında durur; açılınca ana ekran sağa kayar ve alttaki menü ortaya çıkar.
+/* Menü ana ekranın altında durur; açılınca ana ekran, sol köşeleri telefon köşesi gibi yuvarlanan
+   bir kart olarak sağa kayar, gölgeyle ayrılır ve hafifçe soluklaşır.
    --p: 0 (kapalı) … 1 (açık); parmakla sürüklerken JS bu değeri canlı günceller. */
-.scrim { display: none; }
+.scrim, .pill { display: none; }
 @media (max-width: 800px) {
-  body { --p: 0; --sw: min(84vw, 320px); }
+  body { --p: 0; --sw: min(80vw, 340px); background: #fafafa; }
   body.side-open { --p: 1; }
+
+  /* Alttaki menü */
   .sidebar {
     position: fixed; inset: 0 auto 0 0; width: var(--sw); z-index: 0; margin-left: 0 !important;
-    transform: translateX(calc((1 - var(--p)) * -28%)); opacity: calc(.4 + var(--p) * .6);
-    transition: transform .4s var(--ease), opacity .4s var(--ease);
+    background: #fafafa; padding: calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(calc((1 - var(--p)) * -24%)); opacity: calc(.3 + var(--p) * .7);
+    transition: transform .45s var(--ease), opacity .45s var(--ease);
   }
+  .side-head { padding: 4px 4px 14px; }
+  .brand { font-size: 24px; }
+  .sidebar .new-chat, #closeSidebar { display: none; }
+  .side-label { padding: 10px 8px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+  .chat-list li { font-size: 17px; padding: 13px 8px; border-radius: 14px; color: var(--ink); }
+  .chat-list .del { opacity: .5; }
+  .side-foot { border: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer; font-weight: 600; font-size: 17px;
+    background: var(--ink); color: #fff; padding: 14px 24px; border-radius: 99px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.18); transition: transform .15s var(--ease);
+  }
+  .pill:active { transform: scale(.96); }
+  .side-foot .side-btn {
+    width: 54px; height: 54px; padding: 0; justify-content: center; border-radius: 50%;
+    background: #fff; border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .side-foot .side-btn span { display: none; }
+  .side-foot .side-btn svg { width: 22px; height: 22px; }
+
+  /* Üstteki ana ekran kartı */
   .main {
-    z-index: 1; background: var(--bg); overflow: hidden;
+    z-index: 1; background: #fff; overflow: hidden;
     transform: translateX(calc(var(--p) * var(--sw)));
-    border-radius: calc(var(--p) * 22px);
-    box-shadow: -12px 0 40px rgba(0,0,0,calc(var(--p) * .14));
-    transition: transform .4s var(--ease), border-radius .4s var(--ease), box-shadow .4s var(--ease);
+    border-radius: calc(var(--p) * 48px) 0 0 calc(var(--p) * 48px);
+    box-shadow: -1px 0 0 rgba(0,0,0,calc(var(--p) * .06)), -18px 0 48px rgba(0,0,0,calc(var(--p) * .12));
+    transition: transform .45s var(--ease), border-radius .45s var(--ease), box-shadow .45s var(--ease);
   }
   body.dragging .sidebar, body.dragging .main, body.dragging .scrim { transition: none; }
   .scrim {
-    display: block; position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.18);
-    opacity: var(--p); pointer-events: none; transition: opacity .4s var(--ease);
+    display: block; position: absolute; inset: 0; z-index: 40;
+    background: rgba(255,255,255,.5);
+    opacity: var(--p); pointer-events: none; transition: opacity .45s var(--ease);
   }
   body.side-open .scrim { pointer-events: auto; }
+
+  .topbar { padding-top: calc(10px + env(safe-area-inset-top)); height: auto; }
+  .topbar .icon-btn { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: #fff; }
   .welcome h1 { font-size: 26px; }
   .msg.user .bubble { max-width: 88%; }
   .msg .avatar { display: none; }
