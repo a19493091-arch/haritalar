@@ -564,7 +564,8 @@ $("closeSidebar").onclick = () => {
 };
 $("scrim").onclick = closeMobileSidebar;
 
-// Parmakla kaydırma: soldan sağa çekince menü açılır, sağdan sola itince kapanır; ekran parmağı takip eder
+// Parmakla kaydırma: ekranın herhangi bir yerinden sağa kaydırınca ana sayfa sağa kayar ve menü çıkar;
+// sola kaydırınca geri gelir. Ekran parmağı takip eder.
 {
   let drag = null;
   const width = () => els.sidebar.getBoundingClientRect().width || 300;
@@ -572,8 +573,8 @@ $("scrim").onclick = closeMobileSidebar;
     if (!isMobile() || e.touches.length !== 1 || els.settings.open) return;
     const t = e.touches[0];
     const open = document.body.classList.contains("side-open");
-    // Kapalıyken yalnızca soldaki kenardan, açıkken her yerden başlat
-    if (!open && t.clientX > 40) return;
+    // Yana kaydırılabilen kod blokları ve tablolar kendi kaydırmasını yapsın
+    if (!open && e.target.closest?.("pre, .md table, textarea")) return;
     drag = { x0: t.clientX, x: t.clientX, y0: t.clientY, open, p: open ? 1 : 0, t0: performance.now(), active: false };
   }, { passive: true });
   document.addEventListener("touchmove", e => {
@@ -583,12 +584,16 @@ $("scrim").onclick = closeMobileSidebar;
     if (!drag.active) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // dikey kaydırma: dokunma
       if (Math.abs(dx) < 8) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      // Kapalıyken yalnızca sağa, açıkken yalnızca sola doğru başlayan hareket menüyü sürükler
+      if (drag.open ? dx > 0 : dx < 0) { drag = null; return; }
       drag.active = true;
       document.body.classList.add("dragging");
     }
+    e.preventDefault(); // sürüklerken sayfa dikey kaymasın
     drag.p = Math.max(0, Math.min(1, (drag.open ? 1 : 0) + dx / width()));
     document.body.style.setProperty("--p", drag.p);
-  }, { passive: true });
+  }, { passive: false });
   const end = () => {
     if (!drag) return;
     const d = drag; drag = null;
