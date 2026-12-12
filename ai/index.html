@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6c4cf5">
+  <meta name="description" content="Zeka: Claude ile çalışan Türkçe yapay zeka asistanı.">
+  <title>Zeka — Yapay Zeka Asistanı</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">✨ Zeka</div>
+      <button class="btn primary wide" id="newChat">+ Yeni sohbet</button>
+      <ul class="chat-list" id="chatList"></ul>
+      <button class="btn ghost wide" id="openSettings">⚙️ Ayarlar</button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="toggleSidebar" aria-label="Sohbetler">☰</button>
+        <div class="title" id="chatTitle">Yeni sohbet</div>
+        <span class="mode-badge" id="modeBadge"></span>
+      </header>
+
+      <section class="messages" id="messages" aria-live="polite"></section>
+
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Bir şey sor… (Enter: gönder, Shift+Enter: yeni satır)"></textarea>
+        <button class="btn primary" id="sendBtn" type="submit">Gönder</button>
+      </form>
+    </main>
+  </div>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>Ayarlar</h2>
+      <label>Anthropic API anahtarı
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+      </label>
+      <p class="hint">Anahtar yalnızca bu tarayıcıda (<code>localStorage</code>) saklanır ve doğrudan
+        Anthropic API'sine gönderilir. Paylaşılan bilgisayarlarda kullanma.
+        Anahtar almak için: console.anthropic.com → API Keys.</p>
+      <label>Düşünme derinliği
+        <select id="effort">
+          <option value="low">Hızlı</option>
+          <option value="medium">Dengeli</option>
+          <option value="high">Derin</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="showThinking"> Düşünme özetini göster</label>
+      <div class="row">
+        <button class="btn ghost" value="cancel">Kapat</button>
+        <button class="btn primary" id="saveSettings" value="save">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript>Bu uygulama için JavaScript gerekli.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

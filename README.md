@@ -24,3 +24,28 @@ python3 -m http.server 8000
 `data.js` içindeki bir üniteye `words` (`[türkçe, hedef]`) ve `sentences` ekle;
 alıştırmalar bu verilerden otomatik üretilir. Yeni bir dil için `COURSES` nesnesine
 aynı yapıda bir kurs ekle.
+
+---
+
+# ✨ Zeka — Yapay Zeka Asistanı (`ai/`)
+
+Claude (Anthropic) ile çalışan, Türkçe arayüzlü bir sohbet asistanı. Kurulum gerektirmez.
+
+## Özellikler
+- **5 mod:** Genel asistan, Yazım yardımcısı, Çevirmen, Kod yardımcısı, Öğretmen
+- Yanıtlar **canlı akış** (streaming) ile gelir; istenirse **durdurulabilir**
+- İsteğe bağlı **düşünme özeti**, ayarlanabilir düşünme derinliği (Hızlı / Dengeli / Derin)
+- Markdown (başlık, liste, tablo, kod bloğu) gösterimi, kod ve yanıt kopyalama
+- Birden çok sohbet; hepsi tarayıcıda (`localStorage`) saklanır
+- Karanlık mod ve mobil uyum
+
+## Kullanım
+```bash
+python3 -m http.server 8000
+# http://localhost:8000/ai/
+```
+İlk açılışta Ayarlar'a Anthropic API anahtarını gir (console.anthropic.com → API Keys).
+
+> ⚠️ Anahtar tarayıcıda saklanır ve istekler doğrudan tarayıcıdan gönderilir. Bu yöntem
+> kişisel kullanım içindir; uygulamayı herkese açık yayınlayacaksan anahtarı bir sunucu
+> arkasına taşı.
