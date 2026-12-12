@@ -101,7 +101,7 @@ const els = {
   composer: $("composer"), sendBtn: $("sendBtn"), title: $("chatTitle"), badge: $("modeBadge"),
   settings: $("settings"), apiKey: $("apiKey"), effortSeg: $("effortSeg"), showThinking: $("showThinking"),
   toBottom: $("toBottom"), toast: $("toast"),
-  sideLabel: document.querySelector(".side-label"), searchWrap: $("searchWrap"), searchInput: $("searchInput"), searchBtn: $("searchBtn"),
+  modeList: $("modeList"), sideLabel: document.querySelector(".side-label"), searchWrap: $("searchWrap"), searchInput: $("searchInput"), searchBtn: $("searchBtn"),
 };
 const isMobile = () => matchMedia("(max-width: 800px)").matches;
 
@@ -296,19 +296,36 @@ function renderWelcome() {
     <div class="welcome">
       <div class="orb lg"></div>
       <h1>${greeting()}, <span class="grad">bugün ne yapalım?</span></h1>
-      <div class="modes">${Object.entries(MODES).map(([k, m], i) => `
-        <button type="button" class="mode-chip ${k === mode ? "selected" : ""}" data-mode="${k}" aria-pressed="${k === mode}" style="animation-delay:${80 + i * 50}ms">${m.icon}<span>${esc(m.name)}</span></button>`).join("")}
-      </div>
-      ${mode === "web" && HOSTED ? `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>` : ""}
       ${HOSTED || state.apiKey ? "" : `<div class="need-key">Başlamak için <a href="#" id="needKey">API anahtarını ekle →</a></div>`}
     </div>`;
-  els.messages.querySelectorAll(".mode-chip").forEach(b => b.onclick = () => {
-    state.draftMode = b.dataset.mode; save(); render();
-    if (!isMobile()) els.input.focus();
-  });
   const need = $("needKey");
   if (need) need.onclick = e => { e.preventDefault(); openSettings(); };
+  renderModeList();
 }
+
+// Yazma kutusunun sol üstündeki mod listesi: simge + yazı satırları; yalnızca yeni sohbette görünür
+function renderModeList() {
+  const mode = state.draftMode;
+  els.modeList.innerHTML = Object.entries(MODES).map(([k, m], i) => `
+    <button type="button" class="mode-row ${k === mode ? "selected" : ""}" data-mode="${k}" role="radio" aria-checked="${k === mode}" style="animation-delay:${i * 45}ms">${m.icon.replace('width="18" height="18"', 'width="22" height="22"')}<span>${esc(m.name)}</span></button>`).join("") +
+    (mode === "web" && HOSTED ? `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>` : "");
+  els.modeList.hidden = false;
+  els.modeList.querySelectorAll(".mode-row").forEach(b => b.onclick = () => {
+    state.draftMode = b.dataset.mode; save();
+    // Yalnızca seçimi ve başlıktaki rozeti güncelle; satırlar yeniden canlanmasın
+    els.modeList.querySelectorAll(".mode-row").forEach(r => {
+      const on = r === b;
+      r.classList.toggle("selected", on); r.setAttribute("aria-checked", String(on));
+    });
+    els.modeList.querySelector(".mode-note")?.remove();
+    if (state.draftMode === "web" && HOSTED) els.modeList.insertAdjacentHTML("beforeend", `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>`);
+    const m = modeOf(state.draftMode);
+    els.badge.innerHTML = `${m.icon}<span>${esc(m.name)}</span>`;
+    els.input.placeholder = m.placeholder;
+    if (!isMobile()) els.input.focus();
+  });
+}
+function hideModeList() { els.modeList.hidden = true; els.modeList.innerHTML = ""; }
 
 function thread() {
   let t = els.messages.querySelector(".thread");
@@ -381,7 +398,7 @@ function render() {
   const mode = modeOf(conv ? conv.mode : state.draftMode);
   els.badge.innerHTML = `${mode.icon}<span>${esc(mode.name)}</span>`;
   els.input.placeholder = mode.placeholder || "Zeka'ya bir şey sor…";
-  if (conv) renderMessages(); else renderWelcome();
+  if (conv) { hideModeList(); renderMessages(); } else renderWelcome();
   els.sidebar.classList.toggle("collapsed", !state.sidebar);
   setBusy(!!streaming);
 }
@@ -479,6 +496,7 @@ function send(text) {
     state.chats.unshift(conv);
     state.currentId = conv.id;
     renderSidebar();
+    hideModeList();
     els.title.textContent = conv.title;
     els.messages.innerHTML = "";
   }
