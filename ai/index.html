@@ -96,6 +96,17 @@
     </main>
   </div>
 
+  <dialog id="confirmDel" class="confirm">
+    <form method="dialog">
+      <h2>Sohbet silinsin mi?</h2>
+      <p class="hint">«<span id="delName"></span>» kalıcı olarak silinecek.</p>
+      <div class="confirm-btns">
+        <button value="cancel" class="btn ghost">Vazgeç</button>
+        <button value="delete" class="btn danger">Sil</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="settings">
     <form method="dialog" class="settings-form">
       <h2>Ayarlar</h2>
@@ -105,6 +116,10 @@
       </label>
       <p class="hint local-only">Anahtar yalnızca bu tarayıcıda saklanır ve doğrudan Anthropic API'sine gönderilir.
         Anahtar almak için: console.anthropic.com → API Keys.</p>
+      <label class="local-only">Pollinations anahtarı <span class="opt-tag">fotoğraf düzenleme için</span>
+        <input type="password" id="polKey" placeholder="sk_... veya pk_..." autocomplete="off">
+      </label>
+      <p class="hint local-only">Galeriden eklediğin fotoğrafı birebir düzenlemek (yalnızca istediğin yeri değiştirmek) için gerekir. enter.pollinations.ai adresinden ücretsiz hesap açıp anahtar alabilirsin.</p>
       <label>Düşünme derinliği
         <div class="seg" id="effortSeg">
           <button type="button" data-v="low">Hızlı</button>

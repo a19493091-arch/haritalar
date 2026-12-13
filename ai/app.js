@@ -205,6 +205,24 @@ function photoBlock(code, closed) {
     `</span></figcaption><code hidden>${esc(prompt)}</code></figure>`;
 }
 
+// Düzenlenmiş fotoğraf (Pollinations düzenleme servisinden gelen görsel adresi)
+function editBlock(code, closed) {
+  const src = code.trim();
+  const safe = /^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(src);
+  if (!closed || !safe) return `<div class="svg-out drawing"><div class="drawing-inner"><span class="brush"></span><span class="thinking-live">Fotoğraf düzenleniyor… (10–40 sn)</span></div></div>`;
+  if (HOSTED) return `<figure class="code svg-out photo-link" style="--ar:1/1"><a class="pl-open" href="${esc(src)}" target="_blank" rel="noopener noreferrer"><span class="pl-icon">${ICON_IMG}</span><span class="pl-title">Görseli aç</span><span class="pl-sub">Düzenlenen fotoğraf tarayıcında açılır</span></a><figcaption><span class="cap">Düzenlendi</span></figcaption><code hidden>${esc(src)}</code></figure>`;
+  const st = photoState.get(src) || "";
+  return `<figure class="code svg-out photo edited ${st}" style="--ar:${editRatios.get(src) || "1/1"}"><button type="button" class="img-zoom" aria-label="Görseli büyüt">` +
+    `<span class="ph"><span class="brush"></span><span class="thinking-live">Görsel yükleniyor…</span></span>` +
+    `<img alt="Düzenlenmiş fotoğraf" src="${esc(src)}"></button>` +
+    `<div class="ph-err"${st === "failed" ? "" : " hidden"}><p>Görsel yüklenemedi.</p><button type="button" class="img-btn retry-img">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}<span>Tekrar dene</span></button></div>` +
+    `<figcaption><span class="cap">Düzenlendi · Pollinations.ai</span><span class="img-actions">` +
+    `<button type="button" class="img-btn zoom" title="Büyüt" aria-label="Büyüt">${ZOOM_ICON}</button>` +
+    `<button type="button" class="img-btn dl-photo" title="Görseli indir">${DL_ICON}<span>İndir</span></button>` +
+    `</span></figcaption><code hidden>${esc(src)}</code></figure>`;
+}
+const editRatios = new Map(); // düzenlenen görselin en-boy oranı (yer tutucunun zıplamaması için)
+
 function svgBlock(code, closed) {
   if (!closed || !/<svg[\s>]/i.test(code)) {
     return `<div class="svg-out drawing"><div class="drawing-inner"><span class="brush"></span><span class="thinking-live">Görsel çiziliyor…</span></div></div>`;
@@ -236,7 +254,7 @@ function markdown(src) {
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       const closed = i < lines.length;
       i++;
-      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : /^image$/i.test(fence[1]) ? photoBlock(buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
+      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : /^edit$/i.test(fence[1]) ? editBlock(buf.join("\n"), closed) : /^image$/i.test(fence[1]) ? photoBlock(buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
       continue;
     }
     if (/^---+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
@@ -320,7 +338,8 @@ function snippetFor(c, q) {
 function renderSidebar() {
   els.chatList.innerHTML = "";
   const q = fold(query.trim());
-  let list = state.chats.map(c => ({ c, snip: null }));
+  // Sabitlenen sohbetler en üstte
+  let list = [...state.chats.filter(c => c.pinned), ...state.chats.filter(c => !c.pinned)].map(c => ({ c, snip: null }));
   if (q) {
     list = list.filter(x => {
       if (fold(x.c.title).includes(q)) return true;
@@ -336,18 +355,11 @@ function renderSidebar() {
     const li = document.createElement("li");
     li.className = c.id === state.currentId ? "active" : "";
     li.style.animationDelay = `${Math.min(idx, 10) * 25}ms`;
-    li.innerHTML = `<span>${modeOf(c.mode).icon}</span><span class="name"><span class="t">${highlightMatch(c.title, q)}</span>${snip ? `<small class="snip">${highlightMatch(snip, q)}</small>` : ""}</span><button class="del" title="Sil" aria-label="Sohbeti sil">${ICON.trash}</button>`;
+    li.innerHTML = `<span>${modeOf(c.mode).icon}</span><span class="name"><span class="t">${highlightMatch(c.title, q)}</span>${snip ? `<small class="snip">${highlightMatch(snip, q)}</small>` : ""}</span>${c.pinned ? `<span class="pin-mark" title="Sabitlendi">${ICON_PIN}</span>` : ""}<button type="button" class="more" title="Seçenekler" aria-label="Sohbet seçenekleri" aria-haspopup="menu">${ICON_MORE}</button>`;
+    li.dataset.id = c.id;
     li.onclick = e => {
-      if (e.target.closest(".del")) {
-        if (streaming?.conv === c) streaming.abort();
-        li.classList.add("removing");
-        setTimeout(() => {
-          state.chats = state.chats.filter(x => x.id !== c.id);
-          if (state.currentId === c.id) state.currentId = null;
-          save(); render();
-        }, 230);
-        return;
-      }
+      if (e.target.closest(".more")) { e.stopPropagation(); openChatMenu(c, li, e.target.closest(".more")); return; }
+      if (e.target.closest(".rename-input")) return;
       state.currentId = c.id;
       closeMobileSidebar();
       save(); render();
@@ -355,6 +367,89 @@ function renderSidebar() {
     els.chatList.appendChild(li);
   });
 }
+
+// ---------- Sohbet seçenekleri (⋮ menüsü) ----------
+const ICON_MORE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>';
+const ICON_PIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l3 3.2v2H6v-2z"/></svg>';
+const ICON_EDIT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_DEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+let chatMenu = null;
+function closeChatMenu() {
+  if (!chatMenu) return;
+  const m = chatMenu; chatMenu = null;
+  document.querySelectorAll(".chat-list .more.on").forEach(b => b.classList.remove("on"));
+  m.classList.add("closing");
+  setTimeout(() => m.remove(), 150);
+}
+function openChatMenu(c, li, btn) {
+  const again = chatMenu?.dataset.id === c.id;
+  closeChatMenu();
+  if (again) return;
+  const m = document.createElement("div");
+  m.className = "chat-menu"; m.setAttribute("role", "menu"); m.dataset.id = c.id;
+  m.innerHTML = `<button type="button" role="menuitem" data-act="rename">${ICON_EDIT}<span>Yeniden adlandır</span></button>` +
+    `<button type="button" role="menuitem" data-act="pin">${ICON_PIN.replace('width="14" height="14"', 'width="18" height="18"')}<span>${c.pinned ? "Sabitlemeyi kaldır" : "Sabitle"}</span></button>` +
+    `<button type="button" role="menuitem" data-act="delete" class="danger">${ICON_DEL}<span>Sil</span></button>`;
+  document.body.appendChild(m);
+  btn.classList.add("on");
+  // Düğmenin hemen altına (yer yoksa üstüne) yerleştir
+  const r = btn.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
+  const top = r.bottom + 6 + mh > innerHeight - 8 ? r.top - mh - 6 : r.bottom + 6;
+  m.style.top = Math.max(8, top) + "px";
+  m.style.left = Math.max(8, Math.min(r.right - mw, innerWidth - mw - 8)) + "px";
+  chatMenu = m;
+  m.querySelector("button").focus({ preventScroll: true });
+  m.onclick = e => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    e.stopPropagation();
+    closeChatMenu();
+    if (b.dataset.act === "rename") startRename(c, li);
+    else if (b.dataset.act === "pin") { c.pinned = !c.pinned; save(); renderSidebar(); toast(c.pinned ? "Sohbet sabitlendi" : "Sabitleme kaldırıldı"); }
+    else askDelete(c);
+  };
+}
+document.addEventListener("click", e => { if (chatMenu && !e.target.closest(".chat-menu")) closeChatMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeChatMenu(); });
+els.chatList.addEventListener("scroll", closeChatMenu);
+window.addEventListener("resize", closeChatMenu);
+
+function startRename(c, li) {
+  const t = li.querySelector(".name");
+  const input = document.createElement("input");
+  input.className = "rename-input"; input.value = c.title; input.maxLength = 80; input.setAttribute("aria-label", "Sohbet adı");
+  t.replaceChildren(input);
+  input.focus(); input.select();
+  let finished = false;
+  const finish = ok => {
+    if (finished) return; finished = true;
+    const v = input.value.replace(/\s+/g, " ").trim();
+    if (ok && v) { c.title = v; save(); if (c.id === state.currentId) els.title.textContent = v; }
+    renderSidebar();
+  };
+  input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); finish(true); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); } };
+  input.onblur = () => finish(true);
+}
+
+let pendingDelete = null;
+function askDelete(c) {
+  pendingDelete = c;
+  $("delName").textContent = c.title;
+  $("confirmDel").showModal();
+}
+$("confirmDel").addEventListener("close", () => {
+  const c = pendingDelete; pendingDelete = null;
+  if ($("confirmDel").returnValue !== "delete" || !c) return;
+  if (streaming?.conv === c) streaming.abort();
+  const li = els.chatList.querySelector(`li[data-id="${c.id}"]`);
+  li?.classList.add("removing");
+  setTimeout(() => {
+    state.chats = state.chats.filter(x => x.id !== c.id);
+    if (state.currentId === c.id) state.currentId = null;
+    save(); render();
+    toast("Sohbet silindi");
+  }, li ? 230 : 0);
+});
 
 function greeting() {
   const h = new Date().getHours();
@@ -399,7 +494,7 @@ function renderModeList() {
   });
 }
 function modeNote(mode) {
-  if (!HOSTED) return "";
+  if (!HOSTED) return mode === "gorsel" ? `<p class="mode-note">İpucu: + ile galeriden fotoğraf ekleyip neyin değişeceğini yazarsan fotoğrafın yalnızca o kısmı değişir, gerisi aynı kalır.</p>` : "";
   if (mode === "web") return `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>`;
   if (mode === "gorsel") return `<p class="mode-note">Görseller gerçekçi üretilir. Claude içinde sayfada gösterilemediği için «Görseli aç» düğmesiyle tarayıcında açılır.</p>`;
   return "";
@@ -534,6 +629,15 @@ const SAMPLE_ERRORS = {
   unavailable: "Claude bu görünümde kullanılamıyor.",
 };
 function errorText(err) {
+  if (err?.code === "no_pol_key") return "Fotoğrafı birebir düzenlemek için Ayarlar'a ücretsiz bir Pollinations anahtarı ekle (enter.pollinations.ai adresinden hesap açıp alabilirsin), sonra yeniden dene.";
+  if (err?.code === "pol_network") return "Görsel düzenleme servisine bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.";
+  if (err?.code === "pol_http") {
+    if (err.status === 401 || err.status === 403) return "Pollinations anahtarı geçersiz ya da bu modele izni yok. Ayarlardan kontrol et.";
+    if (err.status === 402) return "Pollinations hesabındaki ücretsiz kullanım hakkı bitti. Biraz bekleyip tekrar dene.";
+    if (err.status === 429) return "Çok sık istek gönderildi. Biraz bekleyip tekrar dene.";
+    if (err.status === 400) return "Düzenleme isteği reddedildi" + (err.message ? ": " + err.message : ".");
+    return `Görsel düzenlenemedi (${err.status})${err.message ? ": " + err.message : ""}. Tekrar dene.`;
+  }
   if (err && typeof err.code === "string" && !(Anthropic && err instanceof Anthropic.APIError)) {
     return SAMPLE_ERRORS[err.code] || "Bağlantı kesildi ya da bir hata oluştu. Tekrar dene.";
   }
@@ -595,7 +699,10 @@ function send(text, images = []) {
   if (conv.messages.at(-1)?.error || conv.messages.at(-1)?.role === "user") { trimTail(conv, false); renderMessages(); }
   const msg = { role: "user", text };
   if (images.length) msg.images = images;
-  if (conv.mode === "gorsel") Object.assign(msg, imageOptionsFor());
+  if (conv.mode === "gorsel") {
+    Object.assign(msg, imageOptionsFor());
+    if (images.length && HOSTED) msg.extra += "\n[Kullanıcı bir fotoğraf ekledi. Fotoğraftaki sahneyi (kişiler, yüzler, saç, kıyafetler, nesneler, arka plan, ışık, renkler, kadraj, çekim açısı) tarifte son derece ayrıntılı ve aslına sadık biçimde anlat; yalnızca kullanıcının istediği değişikliği uygula, başka hiçbir şeyi değiştirme. Boyut olarak fotoğrafın en-boy oranına en yakın ayarı kullan. Kısa Türkçe cümlende bunun fotoğrafın aslına sadık yeniden oluşturulması olduğunu, birebir aynı olmayabileceğini belirt.]";
+  }
   conv.messages.push(msg);
   save();
   userEl(text, msg.tags, msg.images);
@@ -642,6 +749,45 @@ async function askHosted(conv, reply, signal) {
   });
   reply.text = text;
   if (truncated) reply.text += "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
+}
+
+// ---------- Fotoğraf düzenleme (yerelde, Pollinations anahtarıyla) ----------
+// "Görsel oluştur" sohbetinde fotoğraf eklenip ne yapılacağı yazılırsa fotoğraf birebir düzenlenir:
+// yalnızca istenen değişiklik yapılır, gerisi aynı kalır. Fotoğrafsız bir sonraki istek son düzenlenen görsel üzerinde çalışır.
+const EDIT_MODEL = "black-forest-labs/flux.1-kontext-pro";
+function editPlan(conv) {
+  if (HOSTED || conv.mode !== "gorsel") return null;
+  const last = conv.messages.at(-1);
+  if (last?.role !== "user" || !last.text.trim()) return null;
+  let src = last.images?.[0];
+  if (!src) {
+    for (let i = conv.messages.length - 2; i >= 0 && !src; i--) {
+      const m = conv.messages[i];
+      if (m.role === "user" && m.images?.length) break; // daha eski bir yüklemeye dönme
+      if (m.role === "assistant" && !m.error) src = m.text.match(/```edit\n(\S+)\n```/)?.[1];
+    }
+  }
+  return src ? { src, text: last.text.trim() } : null;
+}
+async function askEdit({ src, text }, reply, signal) {
+  if (!state.polKey) throw { code: "no_pol_key" };
+  reply.text = "Fotoğraf düzenleniyor…\n\n```edit\n";
+  const prompt = `${text}\n\nEdit the provided photo and apply ONLY the change requested above (the request may be in Turkish). ` +
+    "Keep everything else exactly the same: the same people and faces, identity, pose, expression, clothing, objects, background, lighting, colors, camera angle, framing and composition. The result must look like a real, natural photograph.";
+  let res;
+  try {
+    res = await fetch("https://gen.pollinations.ai/v1/images/edits", {
+      method: "POST", signal,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.polKey },
+      body: JSON.stringify({ model: EDIT_MODEL, prompt, image: [{ image_url: src }], response_format: "url" }),
+    });
+  } catch (err) { if (signal.aborted) throw err; throw { code: "pol_network" }; }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw { code: "pol_http", status: res.status, message: data?.error?.message || data?.message || "" };
+  const item = data?.data?.[0];
+  const out = item?.url || (item?.b64_json ? "data:image/png;base64," + item.b64_json : "");
+  if (!out) throw { code: "pol_http", status: res.status, message: "Görsel gelmedi." };
+  reply.text = `İsteğine göre düzenledim: _${text.replace(/[_*`]/g, "")}_\n\n\`\`\`edit\n${out}\n\`\`\``;
 }
 
 // Yerelde: API anahtarıyla doğrudan Anthropic API'sine
@@ -716,7 +862,8 @@ async function respond(conv) {
   frame = requestAnimationFrame(tick);
 
   try {
-    await (HOSTED ? askHosted(conv, reply, ctl.signal) : askApi(conv, reply, ctl.signal));
+    const edit = editPlan(conv);
+    await (edit ? askEdit(edit, reply, ctl.signal) : HOSTED ? askHosted(conv, reply, ctl.signal) : askApi(conv, reply, ctl.signal));
   } catch (err) {
     if (ctl.signal.aborted || err?.code === "cancelled" || (Anthropic && err instanceof Anthropic.APIUserAbortError)) {
       // Kullanıcı durdurdu: o ana kadar gelen metni düz metin olarak sakla
@@ -760,6 +907,7 @@ function openSettings() {
   document.querySelectorAll(".local-only").forEach(el => (el.hidden = HOSTED));
   document.querySelectorAll(".hosted-only").forEach(el => (el.hidden = !HOSTED));
   els.apiKey.value = state.apiKey;
+  $("polKey").value = state.polKey || "";
   effortDraft = state.effort; paintSeg();
   els.showThinking.checked = state.showThinking;
   els.settings.showModal();
@@ -768,6 +916,7 @@ els.settings.addEventListener("close", () => {
   if (els.settings.returnValue !== "save") return;
   if (!HOSTED) {
     state.apiKey = els.apiKey.value.trim();
+    state.polKey = $("polKey").value.trim();
     state.showThinking = els.showThinking.checked;
   }
   state.effort = effortDraft;
@@ -927,7 +1076,13 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lightb
 // Fotoğraf yüklenince yer tutucuyu kaldır; hata olursa "Tekrar dene" göster
 els.messages.addEventListener("load", e => {
   const fig = e.target.closest?.(".svg-out.photo");
-  if (fig && e.target.tagName === "IMG" && e.target.getAttribute("src")) { fig.classList.add("loaded"); photoState.set(e.target.src, "loaded"); }
+  if (fig && e.target.tagName === "IMG" && e.target.getAttribute("src")) {
+    fig.classList.add("loaded"); photoState.set(e.target.src, "loaded");
+    if (fig.classList.contains("edited") && e.target.naturalWidth) {
+      const ar = `${e.target.naturalWidth}/${e.target.naturalHeight}`;
+      editRatios.set(e.target.getAttribute("src"), ar); fig.style.setProperty("--ar", ar);
+    }
+  }
 }, true);
 els.messages.addEventListener("error", e => {
   const fig = e.target.closest?.(".svg-out.photo");
@@ -1081,6 +1236,12 @@ els.messages.addEventListener("click", e => {
     const img = fig.querySelector("img");
     if (e.target.closest(".img-zoom, .zoom")) { if (fig.classList.contains("loaded")) openLightbox(null, img.src); return; }
     if (e.target.closest(".dl-photo")) { downloadPhoto(img.src); return; }
+    if (fig.classList.contains("edited") && e.target.closest(".retry-img")) {
+      const src = img.getAttribute("src");
+      photoState.delete(src); fig.classList.remove("failed"); fig.querySelector(".ph-err").hidden = true;
+      img.src = ""; img.src = src;
+      return;
+    }
     if (e.target.closest(".another, .retry-img")) {
       const seed = e.target.closest(".another") ? (+img.dataset.seed + 1 + Math.floor(Math.random() * 999)) % 1000000 : +img.dataset.seed;
       const prompt = fig.querySelector("code").textContent, url = photoUrl(prompt, +img.dataset.w, +img.dataset.h, seed);

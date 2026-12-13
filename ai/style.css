@@ -88,12 +88,31 @@ button { font: inherit; color: inherit; }
 .chat-list li:hover { background: var(--hover); }
 .chat-list li.active { background: #e6e6ec; color: var(--ink); }
 .chat-list .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chat-list .del {
-  border: 0; background: none; cursor: pointer; opacity: 0; color: var(--muted); padding: 2px 4px; border-radius: 6px;
-  transition: opacity .15s, color .15s, background .15s;
+/* Sohbet satırının sağındaki ⋮ (alt alta üç nokta) düğmesi */
+.chat-list .more {
+  flex-shrink: 0; width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; cursor: pointer;
+  color: var(--muted); border-radius: 8px; opacity: 0; transition: opacity .15s, color .15s, background .15s;
 }
-.chat-list li:hover .del { opacity: 1; }
-.chat-list .del:hover { color: var(--bad); background: #fff; }
+.chat-list li:hover .more, .chat-list li.active .more, .chat-list .more.on, .chat-list .more:focus-visible { opacity: 1; }
+.chat-list .more:hover, .chat-list .more.on { color: var(--ink); background: rgba(0,0,0,.06); }
+.chat-list .pin-mark { color: var(--muted); display: grid; flex-shrink: 0; }
+.rename-input {
+  width: 100%; font: inherit; font-size: 14px; color: var(--ink); padding: 3px 8px; margin: -4px 0; border-radius: 8px;
+  border: 1px solid var(--accent); outline: none; background: #fff; box-shadow: 0 0 0 3px rgba(124,92,255,.12);
+}
+.chat-menu {
+  position: fixed; z-index: 60; min-width: 210px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.05), 0 18px 48px rgba(0,0,0,.16); animation: menuIn .18s var(--ease) both; transform-origin: top right;
+}
+.chat-menu.closing { animation: menuOut .15s ease-in both; }
+.chat-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: none; border-radius: 11px;
+  font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; transition: background .15s;
+}
+.chat-menu button svg { color: var(--ink-2); flex-shrink: 0; }
+.chat-menu button:hover, .chat-menu button:focus-visible { background: #f2f2f4; outline: none; }
+.chat-menu button.danger, .chat-menu button.danger svg { color: var(--bad); }
+.chat-menu button.danger:hover { background: #fdeeee; }
 .chat-list li.removing { animation: slideOut .25s var(--ease) forwards; }
 .empty-list { color: var(--muted); font-size: 13px; padding: 6px 10px; }
 .side-foot { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -418,6 +437,14 @@ dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(3px); anim
 .switch input:checked { background: var(--ink); }
 .switch input:checked::after { transform: translateX(18px); }
 .hint { font-size: 13px; color: var(--muted); margin: -8px 0 0; line-height: 1.5; }
+.confirm form { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.confirm h2 { margin: 0; font-size: 19px; font-weight: 650; }
+.confirm .hint { margin: -6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.confirm-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.btn.danger { background: var(--bad); color: #fff; }
+.btn.danger:hover { background: #d23b40; }
+dialog.confirm { width: min(400px, 92vw); }
+.opt-tag { font-weight: 500; color: var(--muted); font-size: 12px; }
 .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .btn { border: 0; border-radius: 99px; padding: 10px 20px; font-weight: 600; cursor: pointer; font-size: 14px; transition: transform .15s var(--ease), background .2s; }
 .btn:active { transform: scale(.96); }
@@ -460,7 +487,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(3px); anim
   .search-box input { font-size: 17px; padding: 13px 0; }
   .side-label { padding: 10px 8px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
   .chat-list li { font-size: 17px; padding: 13px 8px; border-radius: 14px; color: var(--ink); }
-  .chat-list .del { opacity: .5; }
+  .chat-list .more { opacity: .7; width: 34px; height: 34px; }
   .side-foot { border: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; }
   .pill {
     display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer; font-weight: 600; font-size: 17px;
