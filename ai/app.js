@@ -650,6 +650,8 @@ function errorText(err) {
     if (err instanceof Anthropic.APIConnectionError) return "Bağlantı kurulamadı. İnternet bağlantını kontrol et.";
     if (err instanceof Anthropic.APIError) return `API hatası (${err.status ?? "?"}): ${err.message}`;
   }
+  // Tarayıcının ağ hataları (Safari: "Load failed", Chrome: "Failed to fetch")
+  if (err instanceof TypeError && /load failed|failed to fetch|networkerror/i.test(err.message || "")) return "Bağlantı kurulamadı. İnternet bağlantını kontrol edip tekrar dene.";
   return "Beklenmeyen hata: " + (err?.message || err);
 }
 
@@ -721,6 +723,16 @@ function regenerate() {
   respond(conv);
 }
 
+// data: adresini ağ isteği yapmadan Blob'a çevirir (Claude içinde fetch engelli olduğundan)
+function dataUrlToBlob(src) {
+  const comma = src.indexOf(",");
+  const type = src.slice(5, comma).split(";")[0] || "application/octet-stream";
+  const bin = atob(src.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
 // claude.ai içinde: görüntüleyenin Claude hesabıyla yanıt üretir
 const TIER = { low: "quick", medium: "default", high: "complex" };
 async function askHosted(conv, reply, signal) {
@@ -733,7 +745,7 @@ async function askHosted(conv, reply, signal) {
   let images = [];
   if (last?.images?.length) {
     const lim = await Promise.resolve(sample.limits?.()).catch(() => null);
-    if (lim?.images) images = await Promise.all(last.images.slice(0, typeof lim.images === "number" ? lim.images : 20).map(src => fetch(src).then(r => r.blob())));
+    if (lim?.images) images = await Promise.all(last.images.slice(0, typeof lim.images === "number" ? lim.images : 20).map(dataUrlToBlob));
     else toast("Bu ortamda görsel gönderilemiyor; yalnızca metin gönderildi.");
   }
   let turns = msgs.map(m => ({ role: m.role, content: m.role === "user"
@@ -1091,6 +1103,7 @@ els.messages.addEventListener("error", e => {
 
 async function downloadPhoto(url) {
   try {
+    if (url.startsWith("data:")) { await saveFile("zeka-gorsel-" + Date.now() + ".jpg", dataUrlToBlob(url)); return; }
     const res = await fetch(url);
     if (!res.ok) throw new Error(res.status);
     await saveFile("zeka-gorsel-" + Date.now() + ".jpg", await res.blob());
