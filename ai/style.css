@@ -333,7 +333,7 @@ details.thinking .think-body { white-space: pre-wrap; color: var(--muted); paddi
 .plus:hover { background: var(--hover); }
 .plus[aria-expanded="true"] { background: var(--hover); transform: rotate(45deg); }
 .attach-menu {
-  position: absolute; z-index: 20; bottom: calc(100% - 4px); left: max(20px, calc(50% - 384px)); min-width: 220px; padding: 6px;
+  position: absolute; z-index: 20; bottom: var(--mb, 80px); left: var(--ml, 20px); min-width: 220px; padding: 6px;
   background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.05), 0 18px 48px rgba(0,0,0,.14);
   transform-origin: bottom left; animation: menuIn .22s var(--ease) both;
 }
@@ -486,7 +486,6 @@ dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(3px); anim
 @media (max-width: 480px) { .svg-out.photo .cap { display: none; } .svg-out.photo figcaption { justify-content: flex-end; } }
 
 @media (max-width: 800px) {
-  .attach-menu { left: 12px; right: 12px; bottom: calc(100% + 2px); border-radius: 24px; }
   .attach-menu button { padding: 14px 16px; font-size: 17px; }
   .user-imgs img { max-width: 180px; max-height: 180px; }
   .user-imgs.many img { width: 100px; height: 100px; }

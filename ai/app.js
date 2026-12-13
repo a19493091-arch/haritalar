@@ -949,9 +949,15 @@ const MAX_IMAGES = 4;
 let pending = []; // { id, src } — gönderilmeyi bekleyen görseller
 function setMenu(open) {
   const m = els.attachMenu;
-  els.plusBtn.setAttribute("aria-expanded", String(open));
-  if (open) { m.classList.remove("closing"); m.hidden = false; m.querySelector("button").focus({ preventScroll: true }); }
+  if (open) {
+    // Menüyü doğrudan + düğmesinin üstüne yerleştir (düğme dönmeden önce ölç)
+    const w = m.parentElement.getBoundingClientRect(), b = els.plusBtn.getBoundingClientRect();
+    m.style.setProperty("--ml", Math.max(8, b.left - w.left - 4) + "px");
+    m.style.setProperty("--mb", (w.bottom - b.top + 18) + "px");
+    m.classList.remove("closing"); m.hidden = false;
+    els.plusBtn.setAttribute("aria-expanded", "true"); m.querySelector("button").focus({ preventScroll: true }); }
   else if (!m.hidden && !m.classList.contains("closing")) {
+    els.plusBtn.setAttribute("aria-expanded", "false");
     m.classList.add("closing");
     setTimeout(() => { if (m.classList.contains("closing")) { m.hidden = true; m.classList.remove("closing"); } }, 150);
   }
