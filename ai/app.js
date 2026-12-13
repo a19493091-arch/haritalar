@@ -69,8 +69,8 @@ const LEGACY_MODES = {
 };
 const modeOf = key => MODES[key] || LEGACY_MODES[key] || MODES.bilgi;
 // Yerel sürümde "Görsel oluştur": Claude ayrıntılı bir İngilizce tarif yazar, ücretsiz Pollinations.ai servisi gerçek görseli üretir
-const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Kullanıcının istediği görseli sen çizmeyeceksin: bir yapay zeka görsel üretme servisine verilecek İngilizce bir tarif (prompt) yazacaksın. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa Türkçe cümle, ardından ```image ile başlayan bir kod bloğu. Bloğun İLK satırı, mesajdaki görsel ayarlarında verilen boyut satırı olsun (örneğin size: 1280x720); ikinci satırdan itibaren tek paragraflık, ayrıntılı İngilizce tarif yaz: konu, ortam, kompozisyon, çekim açısı, ışık, renkler, dokular, kamera ve lens, ruh hali. Kullanıcı başka bir stil istemedikçe görsel gerçekçi bir fotoğraf olsun (photorealistic photograph, natural lighting, highly detailed, sharp focus, 8k gibi ifadeler kullan). Kullanıcı açıkça istemedikçe görsele yazı veya logo koydurma. Kullanıcı değişiklik isterse önceki tarifi temel alıp güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme. Gerçek, tanınmış kişilerin gerçekçi görsellerini ya da şiddet veya cinsel içerik üretme isteklerini kibarca reddet.";
-const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" && !HOSTED ? PHOTO_SYSTEM : modeOf(key).system);
+const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Kullanıcının istediği görseli sen çizmeyeceksin: bir yapay zeka görsel üretme servisine verilecek İngilizce bir tarif (prompt) yazacaksın. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa Türkçe cümle, ardından ```image ile başlayan bir kod bloğu. Bloğun İLK satırı, mesajdaki görsel ayarlarında verilen boyut satırı olsun (örneğin size: 1280x720); ikinci satırdan itibaren tek paragraflık, ayrıntılı İngilizce tarif yaz: konu, ortam, kompozisyon, çekim açısı, ışık, renkler, dokular, kamera ve lens, ruh hali. Kullanıcı başka bir stil istemedikçe görsel gerçekçi bir fotoğraf olsun (photorealistic photograph, natural lighting, highly detailed, sharp focus, 8k gibi ifadeler kullan). Kullanıcı açıkça istemedikçe görsele yazı veya logo koydurma. Kullanıcı değişiklik isterse önceki tarifi temel alıp güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme. Hayvan, insan, manzara, yemek, araba, şehir, ürün, fantastik sahne, karakter, logo, poster dahil her türlü görseli üret; istekleri gereksiz yere reddetme. Yalnızca gerçek, tanınmış kişilerin gerçekçi görsellerini ve cinsel içerikli istekleri kibarca reddet.";
+const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" ? PHOTO_SYSTEM : modeOf(key).system);
 
 const ICON = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
@@ -90,15 +90,14 @@ const ALL_IMG_STYLES = [
   ["poster", "Poster", "Poster tasarımı: güçlü bir kompozisyon, büyük ve okunaklı başlık yazısı, dikkat çekici renkler."],
   ["pixel", "Piksel sanatı", "Retro piksel sanatı: görseli kare piksellerden (rect öğeleri) oluştur, sınırlı bir renk paleti kullan."],
 ];
-// Claude içinde gerçek fotoğraf üretilemez; "Gerçekçi" yalnızca yerel sürümde
-const IMG_STYLES = HOSTED ? ALL_IMG_STYLES.filter(x => x[0] !== "photo") : ALL_IMG_STYLES;
+const IMG_STYLES = ALL_IMG_STYLES;
 const IMG_RATIOS = [
   ["square", "Kare", "0 0 1024 1024", "1024x1024"],
   ["wide", "Yatay", "0 0 1280 720", "1280x720"],
   ["tall", "Dikey", "0 0 720 1280", "720x1280"],
 ];
 const state = load();
-if (!IMG_STYLES.some(x => x[0] === state.imgStyle)) state.imgStyle = IMG_STYLES[0][0];
+if (!IMG_STYLES.some(x => x[0] === state.imgStyle) || state.imgV !== 2) { state.imgStyle = "photo"; state.imgV = 2; } // gerçekçi varsayılan
 if (!IMG_RATIOS.some(x => x[0] === state.imgRatio)) state.imgRatio = "wide";
 if (!MODES[state.draftMode]) state.draftMode = "bilgi"; // eski sürümden kalan mod seçimi
 let streaming = null; // { abort, conv } — yanıt akarken dolu
@@ -170,6 +169,7 @@ const DL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
 const ZOOM_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>';
 // Mesajlar yazılırken yeniden çizilir; yüklenen görsel tekrar bulanıklaşmasın diye durumu adrese göre hatırla
 const photoState = new Map(), photoSeeds = new Map();
+const ICON_IMG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>';
 function hashSeed(t) { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return (h >>> 0) % 1000000; }
 function photoUrl(prompt, w, h, seed) {
   return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 1500))}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
@@ -179,8 +179,19 @@ function photoBlock(code, closed) {
   const size = lines[0].match(/size:\s*(\d{2,4})\s*x\s*(\d{2,4})/i);
   const prompt = (size ? lines.slice(1) : lines).join(" ").replace(/\s+/g, " ").trim();
   if (!closed || !prompt) return `<div class="svg-out drawing"><div class="drawing-inner"><span class="brush"></span><span class="thinking-live">Tarif hazırlanıyor…</span></div></div>`;
-  if (HOSTED) return `<div class="svg-out photo-off"><p>Bu görsel yerel sürümde üretilmişti; Claude içinde dış servislerden görsel yüklenemiyor.</p></div>`;
   const w = Math.min(2048, +(size?.[1] || 1024)), h = Math.min(2048, +(size?.[2] || 1024));
+  if (HOSTED) {
+    // Claude içinde dış resimler sayfada gösterilemez; gerçek görsel bağlantıyla tarayıcıda açılır
+    const seed = photoSeeds.get(prompt) ?? hashSeed(prompt);
+    return `<figure class="code svg-out photo-link" style="--ar:${w}/${h}" data-w="${w}" data-h="${h}" data-seed="${seed}">` +
+      `<a class="pl-open" href="${photoUrl(prompt, w, h, seed)}" target="_blank" rel="noopener noreferrer">` +
+      `<span class="pl-icon">${ICON_IMG}</span><span class="pl-title">Görseli aç</span><span class="pl-sub">Gerçek görsel tarayıcında açılır · ${w}×${h}</span></a>` +
+      `<p class="pl-prompt">${esc(prompt)}</p>` +
+      `<figcaption><span class="cap">Pollinations.ai</span><span class="img-actions">` +
+      `<button type="button" class="img-btn another" title="Aynı tariften farklı bir görsel">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}<span>Farklı</span></button>` +
+      `<button type="button" class="img-btn copy-code" title="İngilizce tarifi kopyala">${ICON.copy.replace("<svg", '<svg width="16" height="16"')}<span>Tarif</span></button>` +
+      `</span></figcaption><code hidden>${esc(prompt)}</code></figure>`;
+  }
   const seed = photoSeeds.get(prompt) ?? hashSeed(prompt), url = photoUrl(prompt, w, h, seed), st = photoState.get(url) || "";
   return `<figure class="code svg-out photo ${st}" style="--ar:${w}/${h}"><button type="button" class="img-zoom" aria-label="Görseli büyüt">` +
     `<span class="ph"><span class="brush"></span><span class="thinking-live">Görsel üretiliyor…</span></span>` +
@@ -390,7 +401,7 @@ function renderModeList() {
 function modeNote(mode) {
   if (!HOSTED) return "";
   if (mode === "web") return `<p class="mode-note">Claude içinde canlı web araması yapılamaz. Zeka bilgisine dayanarak yanıtlar ve güncel olmayabilecek bilgileri belirtir.</p>`;
-  if (mode === "gorsel") return `<p class="mode-note">Claude içinde görseller çizim olarak üretilir. Gerçek fotoğraf gibi görseller yerel sürümde (bilgisayarda) üretilir.</p>`;
+  if (mode === "gorsel") return `<p class="mode-note">Görseller gerçekçi üretilir. Claude içinde sayfada gösterilemediği için «Görseli aç» düğmesiyle tarayıcında açılır.</p>`;
   return "";
 }
 function hideModeList() { els.modeList.hidden = true; els.modeList.innerHTML = ""; }
@@ -828,9 +839,7 @@ function imageOptionsFor() {
   const st = IMG_STYLES.find(x => x[0] === state.imgStyle), r = IMG_RATIOS.find(x => x[0] === state.imgRatio);
   return {
     tags: (st[0] === "auto" ? "" : st[1] + " · ") + r[1],
-    extra: HOSTED
-      ? `[Görsel ayarları — viewBox="${r[2]}" kullan (${r[1].toLowerCase()} format).${st[2] ? " Stil: " + st[2] : ""}]`
-      : `[Görsel ayarları — size: ${r[3]} (${r[1].toLowerCase()} format).${st[2] ? " Stil: " + st[2] : ""}]`,
+    extra: `[Görsel ayarları — size: ${r[3]} (${r[1].toLowerCase()} format).${st[2] ? " Stil: " + st[2] : ""}]`,
   };
 }
 
@@ -1060,6 +1069,14 @@ els.messages.addEventListener("click", e => {
   const ui = e.target.closest(".user-img");
   if (ui) { openLightbox(null, ui.querySelector("img").src); return; }
   const fig = e.target.closest(".svg-out");
+  if (fig?.classList.contains("photo-link") && e.target.closest(".another")) {
+    const prompt = fig.querySelector("code").textContent, seed = (+fig.dataset.seed + 1 + Math.floor(Math.random() * 999)) % 1000000;
+    fig.dataset.seed = seed; photoSeeds.set(prompt, seed);
+    fig.querySelector(".pl-open").href = photoUrl(prompt, +fig.dataset.w, +fig.dataset.h, seed);
+    fig.querySelector(".pl-open").animate([{ transform: "scale(.97)" }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+    toast("Yeni görsel hazır. «Görseli aç»a dokun.");
+    return;
+  }
   if (fig?.classList.contains("photo")) {
     const img = fig.querySelector("img");
     if (e.target.closest(".img-zoom, .zoom")) { if (fig.classList.contains("loaded")) openLightbox(null, img.src); return; }
