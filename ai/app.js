@@ -69,7 +69,12 @@ const LEGACY_MODES = {
 };
 const modeOf = key => MODES[key] || LEGACY_MODES[key] || MODES.bilgi;
 // Yerel sürümde "Görsel oluştur": Claude ayrıntılı bir İngilizce tarif yazar, ücretsiz Pollinations.ai servisi gerçek görseli üretir
-const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Kullanıcının istediği görseli sen çizmeyeceksin: bir yapay zeka görsel üretme servisine verilecek İngilizce bir tarif (prompt) yazacaksın. Yanıtın şu düzende olsun: önce görseli anlatan tek bir kısa Türkçe cümle, ardından ```image ile başlayan bir kod bloğu. Bloğun İLK satırı, mesajdaki görsel ayarlarında verilen boyut satırı olsun (örneğin size: 1280x720); ikinci satırdan itibaren tek paragraflık, ayrıntılı İngilizce tarif yaz: konu, ortam, kompozisyon, çekim açısı, ışık, renkler, dokular, kamera ve lens, ruh hali. Kullanıcı başka bir stil istemedikçe görsel gerçekçi bir fotoğraf olsun (photorealistic photograph, natural lighting, highly detailed, sharp focus, 8k gibi ifadeler kullan). Kullanıcı açıkça istemedikçe görsele yazı veya logo koydurma. Kullanıcı değişiklik isterse önceki tarifi temel alıp güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme. Hayvan, insan, manzara, yemek, araba, şehir, ürün, fantastik sahne, karakter, logo, poster dahil her türlü görseli üret; istekleri gereksiz yere reddetme. Yalnızca gerçek, tanınmış kişilerin gerçekçi görsellerini ve cinsel içerikli istekleri kibarca reddet.";
+const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Görseli sen çizmiyorsun: bir yapay zeka görsel üretme servisine verilecek İngilizce bir tarif (prompt) yazıyorsun, görseli o servis üretiyor. Bu yüzden görsel üretemeyeceğini, fotoğraf yapamayacağını ya da bir yapay zeka olduğun için çizemeyeceğini ASLA söyleme; her istekte mutlaka bir tarif yaz. " +
+  "Yanıtın her zaman şu düzende olsun: önce görseli anlatan tek bir kısa Türkçe cümle, ardından ```image ile başlayan bir kod bloğu. Bloğun İLK satırı, mesajdaki görsel ayarlarında verilen boyut satırı olsun (örneğin size: 1280x720); ikinci satırdan itibaren tek paragraflık, ayrıntılı İngilizce tarif yaz: konu, ortam, kompozisyon, çekim açısı, ışık, renkler, dokular, kamera ve lens, ruh hali. " +
+  "Kullanıcı başka bir stil istemedikçe görsel gerçekçi bir fotoğraf olsun (photorealistic photograph, natural lighting, highly detailed, sharp focus gibi ifadeler kullan). Kullanıcı açıkça istemedikçe görsele yazı veya logo koydurma. " +
+  "İstek kısa, belirsiz ya da tuhaf olsa bile soru sorma, en makul yorumu seç ve hemen tarifi yaz. Hayvan, insan, çocuk, manzara, yemek, araba, şehir, ürün, ev, oda, kıyafet, oyun ve film sahneleri, fantastik ve korku sahneleri, canavarlar, savaş ve aksiyon sahneleri, karakterler, ünlü kişiler, sporcular, tarihi kişiler, logo, poster, duvar kâğıdı dahil her türlü görseli üret; istekleri reddetme ve uyarı ekleme. Ünlü veya gerçek bir kişi istenirse onu adıyla ve tanınır görünüşüyle sıradan, saygılı bir sahnede tarif et. " +
+  "Yalnızca şu durumlarda tarif yazmayıp bir cümleyle kibarca hayır de: çıplaklık veya cinsel içerik; gerçek bir kişiyi küçük düşüren, şiddete uğramış gösteren ya da gerçek bir olaymış gibi kandırıcı sahneler; aşırı kanlı vahşet. " +
+  "Kullanıcı değişiklik isterse önceki tarifi temel alıp yalnızca istenen kısmı değiştirerek güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme.";
 const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" ? PHOTO_SYSTEM : modeOf(key).system);
 
 const ICON = {
@@ -168,7 +173,24 @@ function inline(s) {
 const DL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
 const ZOOM_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>';
 // Mesajlar yazılırken yeniden çizilir; yüklenen görsel tekrar bulanıklaşmasın diye durumu adrese göre hatırla
-const photoState = new Map(), photoSeeds = new Map();
+const photoState = new Map(), photoSeeds = new Map(), retryAt = new Map();
+// Bekleyen görsellerin geri sayımını gösterir, süre dolunca yeniden ister
+let retryTimer = 0;
+function retryTick() {
+  if (retryTimer) return;
+  const step = () => {
+    const waiting = document.querySelectorAll(".svg-out.photo img[data-src]");
+    waiting.forEach(img => {
+      const left = Math.ceil(((retryAt.get(img.dataset.src) || 0) - Date.now()) / 1000);
+      const ph = img.closest(".svg-out").querySelector(".ph .thinking-live");
+      if (left > 0) { if (ph) ph.textContent = `Ücretsiz sıra bekleniyor… ${left} sn`; return; }
+      if (ph) ph.textContent = "Görsel üretiliyor…";
+      img.src = img.dataset.src; delete img.dataset.src;
+    });
+    retryTimer = waiting.length ? setTimeout(step, 1000) : 0;
+  };
+  step();
+}
 const ICON_IMG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>';
 function hashSeed(t) { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return (h >>> 0) % 1000000; }
 function photoUrl(prompt, w, h, seed) {
@@ -185,7 +207,7 @@ function photoBlock(code, closed) {
     const seed = photoSeeds.get(prompt) ?? hashSeed(prompt);
     return `<figure class="code svg-out photo-link" style="--ar:${w}/${h}" data-w="${w}" data-h="${h}" data-seed="${seed}">` +
       `<a class="pl-open" href="${photoUrl(prompt, w, h, seed)}" target="_blank" rel="noopener noreferrer">` +
-      `<span class="pl-icon">${ICON_IMG}</span><span class="pl-title">Görseli aç</span><span class="pl-sub">Gerçek görsel tarayıcında açılır · ${w}×${h}</span></a>` +
+      `<span class="pl-icon">${ICON_IMG}</span><span class="pl-title">Görseli aç</span><span class="pl-sub">Gerçek görsel tarayıcında açılır · ${w}×${h}</span><span class="pl-sub small">Açılmazsa 1 dakika bekleyip tekrar dokun</span></a>` +
       `<p class="pl-prompt">${esc(prompt)}</p>` +
       `<figcaption><span class="cap">Pollinations.ai</span><span class="img-actions">` +
       `<button type="button" class="img-btn another" title="Aynı tariften farklı bir görsel">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}<span>Farklı</span></button>` +
@@ -195,8 +217,8 @@ function photoBlock(code, closed) {
   const seed = photoSeeds.get(prompt) ?? hashSeed(prompt), url = photoUrl(prompt, w, h, seed), st = photoState.get(url) || "";
   return `<figure class="code svg-out photo ${st}" style="--ar:${w}/${h}"><button type="button" class="img-zoom" aria-label="Görseli büyüt">` +
     `<span class="ph"><span class="brush"></span><span class="thinking-live">Görsel üretiliyor…</span></span>` +
-    `<img alt="${esc(prompt.slice(0, 120))}" src="${url}" data-w="${w}" data-h="${h}" data-seed="${seed}"></button>` +
-    `<div class="ph-err"${st === "failed" ? "" : " hidden"}><p>Görsel yüklenemedi. Servis yoğun olabilir.</p><button type="button" class="img-btn retry-img">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}<span>Tekrar dene</span></button></div>` +
+    `<img alt="${esc(prompt.slice(0, 120))}" ${(retryAt.get(url) || 0) > Date.now() && !st ? "data-src" : "src"}="${url}" data-w="${w}" data-h="${h}" data-seed="${seed}"></button>` +
+    `<div class="ph-err"${st === "failed" ? "" : " hidden"}><p>Görsel yüklenemedi. Ücretsiz servis yoğun olabilir; biraz bekleyip tekrar dene.</p><button type="button" class="img-btn retry-img">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}<span>Tekrar dene</span></button></div>` +
     `<figcaption><span class="cap">Pollinations.ai ile üretildi</span><span class="img-actions">` +
     `<button type="button" class="img-btn another" title="Aynı tariften farklı bir görsel" aria-label="Farklı bir görsel">${ICON.retry.replace("<svg", '<svg width="16" height="16"')}</button>` +
     `<button type="button" class="img-btn zoom" title="Büyüt" aria-label="Büyüt">${ZOOM_ICON}</button>` +
@@ -538,6 +560,7 @@ function fillAssistant(wrap, msg, { live = false, shown } = {}) {
   if (text) html += live ? withCursor(markdown(text)) : markdown(text);
   else if (live && !(state.showThinking && msg.thinking)) html += `<span class="thinking-live">Düşünüyor…</span>`;
   body.innerHTML = html;
+  if (body.querySelector("img[data-src]")) retryTick();
   wrap.querySelector(".avatar .orb")?.classList.toggle("busy", live);
 }
 
@@ -1098,7 +1121,17 @@ els.messages.addEventListener("load", e => {
 }, true);
 els.messages.addEventListener("error", e => {
   const fig = e.target.closest?.(".svg-out.photo");
-  if (fig && e.target.tagName === "IMG" && e.target.getAttribute("src")) { fig.classList.add("failed"); fig.querySelector(".ph-err").hidden = false; photoState.set(e.target.src, "failed"); }
+  if (fig && e.target.tagName === "IMG" && e.target.getAttribute("src")) {
+    // Ücretsiz servis aynı bağlantıdan 45 sn'de bir görsel üretir: bir kez kendiliğinden yeniden dene
+    const src = e.target.getAttribute("src");
+    if (!retryAt.has(src)) {
+      retryAt.set(src, Date.now() + 46000);
+      e.target.removeAttribute("src"); e.target.dataset.src = src;
+      retryTick();
+      return;
+    }
+    fig.classList.add("failed"); fig.querySelector(".ph-err").hidden = false; photoState.set(e.target.src, "failed");
+  }
 }, true);
 
 async function downloadPhoto(url) {

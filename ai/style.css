@@ -334,6 +334,7 @@ details.thinking .think-body { white-space: pre-wrap; color: var(--muted); paddi
 .pl-icon { color: #fff; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: rgba(255,255,255,.22); backdrop-filter: blur(6px); }
 .pl-title { font-size: 20px; font-weight: 650; text-shadow: 0 1px 8px rgba(0,0,0,.2); }
 .pl-sub { font-size: 13px; opacity: .92; }
+.pl-sub.small { font-size: 12px; opacity: .8; margin-top: -4px; }
 .pl-prompt { margin: 10px 4px 8px; font-size: 13px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .svg-out.photo-link figcaption { margin: 0 -10px; }
 @media (prefers-reduced-motion: reduce) { .pl-open { animation: none; } }
