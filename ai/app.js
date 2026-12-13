@@ -111,7 +111,13 @@ function load() {
   return { apiKey: "", effort: "medium", showThinking: true, chats: [], currentId: null, draftMode: "bilgi", sidebar: true };
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* kota dolu olabilir */ }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return; } catch { /* kota dolu olabilir */ }
+  // Yer kalmadıysa en eski sohbetlerdeki yüklenmiş görselleri at (metinler kalır) ve yeniden dene
+  for (const c of [...state.chats].reverse()) for (const m of c.messages) {
+    if (!m.images?.length || (c === current() && m === c.messages.at(-1))) continue;
+    m.imagesDropped = m.images.length; delete m.images;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return; } catch { /* devam */ }
+  }
 }
 const current = () => state.chats.find(c => c.id === state.currentId) || null;
 
@@ -122,6 +128,7 @@ const els = {
   composer: $("composer"), sendBtn: $("sendBtn"), title: $("chatTitle"), badge: $("modeBadge"),
   settings: $("settings"), apiKey: $("apiKey"), effortSeg: $("effortSeg"), showThinking: $("showThinking"),
   toBottom: $("toBottom"), toast: $("toast"),
+  plusBtn: $("plusBtn"), attachMenu: $("attachMenu"), attachRow: $("attachRow"),
   modeList: $("modeList"), imgOpts: $("imgOpts"), sideLabel: document.querySelector(".side-label"), searchWrap: $("searchWrap"), searchInput: $("searchInput"), searchBtn: $("searchBtn"),
 };
 const isMobile = () => matchMedia("(max-width: 800px)").matches;
@@ -394,11 +401,13 @@ function thread() {
   return t;
 }
 
-function userEl(text, tags) {
+function userEl(text, tags, images = [], dropped = 0) {
   const wrap = document.createElement("div");
   wrap.className = "msg user";
-  wrap.innerHTML = `<div class="user-col"><div class="bubble"></div>${tags ? `<div class="user-tags">${esc(tags)}</div>` : ""}</div>`;
-  wrap.querySelector(".bubble").textContent = text;
+  const imgs = images.length ? `<div class="user-imgs${images.length > 1 ? " many" : ""}">${images.map(src => `<button type="button" class="user-img" aria-label="Görseli büyüt"><img alt="Yüklenen görsel" src="${esc(src)}"></button>`).join("")}</div>` : "";
+  const note = dropped ? `<div class="user-tags">${dropped} görsel (yer açmak için silindi)</div>` : "";
+  wrap.innerHTML = `<div class="user-col">${imgs}${text ? `<div class="bubble"></div>` : ""}${note}${tags ? `<div class="user-tags">${esc(tags)}</div>` : ""}</div>`;
+  if (text) wrap.querySelector(".bubble").textContent = text;
   thread().appendChild(wrap);
   return wrap;
 }
@@ -441,7 +450,7 @@ function renderMessages() {
   const conv = current();
   els.messages.innerHTML = "";
   conv.messages.forEach((m, idx) => {
-    if (m.role === "user") { userEl(m.text, m.tags); return; }
+    if (m.role === "user") { userEl(m.text, m.tags, m.images, m.imagesDropped); return; }
     const wrap = assistantEl(m.error);
     if (m.error) wrap.querySelector(".body").textContent = m.text;
     else fillAssistant(wrap, m);
@@ -468,7 +477,7 @@ function render() {
 function setBusy(busy) {
   els.sendBtn.classList.toggle("busy", busy);
   els.sendBtn.setAttribute("aria-label", busy ? "Durdur" : "Gönder");
-  els.sendBtn.disabled = !busy && !els.input.value.trim();
+  els.sendBtn.disabled = !busy && !els.input.value.trim() && !pending.length;
 }
 
 function nearBottom() {
@@ -535,10 +544,20 @@ function toApiMessages(conv) {
   const out = [];
   for (const m of conv.messages) {
     if (m.error) continue;
-    if (m.role === "user") out.push({ role: "user", content: m.text + (m.extra ? "\n\n" + m.extra : "") });
+    if (m.role === "user") {
+      const text = userText(m);
+      out.push({ role: "user", content: m.images?.length
+        ? [...m.images.map(src => ({ type: "image", source: { type: "base64", media_type: src.slice(5, src.indexOf(";")), data: src.slice(src.indexOf(",") + 1) } })), ...(text ? [{ type: "text", text }] : [])]
+        : text || "…" });
+    }
     else out.push({ role: "assistant", content: m.content ?? [{ type: "text", text: m.text || "…" }] });
   }
   return out;
+}
+
+// Kullanıcı mesajının modele giden metni (görsel ayarları ve silinmiş görsel notu dahil)
+function userText(m) {
+  return (m.imagesDropped ? `[Bu mesajda ${m.imagesDropped} görsel paylaşılmıştı; artık mevcut değil.]\n` : "") + m.text + (m.extra ? "\n\n" + m.extra : "");
 }
 
 // Hata mesajlarını ve sondaki yanıtsız kullanıcı mesajlarını (gerekirse) temizler
@@ -550,11 +569,11 @@ function trimTail(conv, keepLastUser) {
   }
 }
 
-function send(text) {
-  if (!HOSTED && !state.apiKey) { openSettings(); return; }
+function send(text, images = []) {
+  if (!HOSTED && !state.apiKey) { openSettings(); return false; }
   let conv = current();
   if (!conv) {
-    conv = { id: crypto.randomUUID(), mode: state.draftMode, title: text.replace(/\s+/g, " ").slice(0, 48) || "Yeni sohbet", messages: [] };
+    conv = { id: crypto.randomUUID(), mode: state.draftMode, title: text.replace(/\s+/g, " ").slice(0, 48) || (images.length ? "Görsel" : "Yeni sohbet"), messages: [] };
     state.chats.unshift(conv);
     state.currentId = conv.id;
     renderSidebar();
@@ -564,11 +583,13 @@ function send(text) {
   }
   if (conv.messages.at(-1)?.error || conv.messages.at(-1)?.role === "user") { trimTail(conv, false); renderMessages(); }
   const msg = { role: "user", text };
+  if (images.length) msg.images = images;
   if (conv.mode === "gorsel") Object.assign(msg, imageOptionsFor());
   conv.messages.push(msg);
   save();
-  userEl(text, msg.tags);
+  userEl(text, msg.tags, msg.images);
   respond(conv);
+  return true;
 }
 
 function regenerate() {
@@ -588,13 +609,24 @@ async function askHosted(conv, reply, signal) {
   const sample = await claude.use("sample");
   if (!sample) throw { code: "unavailable" };
   const rules = { role: "user", content: "Bu sohbet boyunca şu talimatlara uy:\n" + systemFor(conv.mode) };
-  let turns = conv.messages.filter(m => !m.error && m.text).map(m => ({ role: m.role, content: m.text + (m.extra ? "\n\n" + m.extra : "") }));
+  // Claude içinde görseller yalnızca son mesajla gönderilebilir; öncekiler için metne not düşülür
+  const msgs = conv.messages.filter(m => !m.error && (m.text || m.images?.length));
+  const last = msgs.at(-1);
+  let images = [];
+  if (last?.images?.length) {
+    const lim = await Promise.resolve(sample.limits?.()).catch(() => null);
+    if (lim?.images) images = await Promise.all(last.images.slice(0, typeof lim.images === "number" ? lim.images : 20).map(src => fetch(src).then(r => r.blob())));
+    else toast("Bu ortamda görsel gönderilemiyor; yalnızca metin gönderildi.");
+  }
+  let turns = msgs.map(m => ({ role: m.role, content: m.role === "user"
+    ? ((m.images?.length && m !== last) ? `[Bu mesajda ${m.images.length} görsel paylaşılmıştı.]\n` : "") + (userText(m) || (m === last && images.length ? "Bu görsele bak." : "(Yalnızca görsel gönderildi.)"))
+    : m.text }));
   // Girdi sınırını (256 KiB) aşmamak için en eski mesajları at; son mesaj kullanıcıda kalmalı
   const size = () => new TextEncoder().encode(rules.content + turns.map(t => t.content).join("")).length;
   while (turns.length > 1 && size() > 200000) turns.shift();
   while (turns.length && turns[0].role !== "user") turns.shift();
   const { text, truncated } = await sample([rules, ...turns], {
-    cache: false, signal, modelTier: TIER[state.effort] || "default",
+    cache: false, signal, modelTier: TIER[state.effort] || "default", ...(images.length ? { images } : {}),
     onText: ({ text }) => { reply.text = text; },
   });
   reply.text = text;
@@ -906,10 +938,90 @@ els.composer.addEventListener("submit", e => {
   e.preventDefault();
   if (streaming) { streaming.abort(); return; }
   const text = els.input.value.trim();
-  if (!text) return;
-  els.input.value = ""; onInput();
-  send(text);
+  if (pending.some(p => !p.src)) { toast("Görsel hazırlanıyor…"); return; }
+  if (!text && !pending.length) return;
+  if (!send(text, pending.map(p => p.src))) return;
+  els.input.value = ""; pending = []; renderAttachments(); onInput();
 });
+
+// ---------- Görsel ekleme (+ menüsü) ----------
+const MAX_IMAGES = 4;
+let pending = []; // { id, src } — gönderilmeyi bekleyen görseller
+function setMenu(open) {
+  const m = els.attachMenu;
+  els.plusBtn.setAttribute("aria-expanded", String(open));
+  if (open) { m.classList.remove("closing"); m.hidden = false; m.querySelector("button").focus({ preventScroll: true }); }
+  else if (!m.hidden && !m.classList.contains("closing")) {
+    m.classList.add("closing");
+    setTimeout(() => { if (m.classList.contains("closing")) { m.hidden = true; m.classList.remove("closing"); } }, 150);
+  }
+}
+els.plusBtn.onclick = e => { e.stopPropagation(); setMenu(els.attachMenu.hidden || els.attachMenu.classList.contains("closing")); };
+document.addEventListener("click", e => { if (!e.target.closest("#attachMenu, #plusBtn")) setMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !els.attachMenu.hidden) { setMenu(false); els.plusBtn.focus(); } });
+els.attachMenu.onclick = e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  setMenu(false);
+  if (b.dataset.act === "camera") $("pickCamera").click();
+  else if (b.dataset.act === "photos") $("pickPhotos").click();
+  else {
+    // Görsel oluşturma modunda yeni bir sohbet başlat
+    if (current()?.mode !== "gorsel") {
+      if (current()) { if (streaming) streaming.abort(); state.currentId = null; }
+      state.draftMode = "gorsel"; save(); render();
+    }
+    els.input.focus();
+  }
+};
+for (const id of ["pickPhotos", "pickCamera"]) $(id).onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
+
+function addFiles(files) {
+  const imgs = files.filter(f => f.type.startsWith("image/"));
+  if (files.length && !imgs.length) { toast("Yalnızca görsel eklenebilir."); return; }
+  const room = MAX_IMAGES - pending.length;
+  if (imgs.length > room) toast(`En fazla ${MAX_IMAGES} görsel ekleyebilirsin.`);
+  for (const f of imgs.slice(0, Math.max(0, room))) {
+    const item = { id: crypto.randomUUID(), src: "" };
+    pending.push(item);
+    shrinkImage(f).then(src => { item.src = src; renderAttachments(); })
+      .catch(() => { pending = pending.filter(p => p !== item); renderAttachments(); toast("Bu görsel açılamadı."); });
+  }
+  renderAttachments();
+  if (!isMobile()) els.input.focus();
+}
+// Görseli en uzun kenarı 1568 piksel olacak şekilde küçültüp JPEG'e çevirir (modele ve depoya uygun boyut)
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+function renderAttachments() {
+  els.attachRow.hidden = !pending.length;
+  els.attachRow.innerHTML = pending.map(p => `<div class="thumb${p.src ? "" : " loading"}" data-id="${p.id}">${p.src ? `<img alt="" src="${p.src}">` : ""}<button type="button" class="rm" aria-label="Görseli kaldır">✕</button></div>`).join("");
+  setBusy(!!streaming);
+}
+els.attachRow.onclick = e => {
+  const t = e.target.closest(".thumb");
+  if (!t) return;
+  if (e.target.closest(".rm")) { pending = pending.filter(p => p.id !== t.dataset.id); renderAttachments(); }
+  else { const p = pending.find(x => x.id === t.dataset.id); if (p?.src) openLightbox(null, p.src); }
+};
+// Yapıştırma ve sürükle-bırak ile görsel ekleme
+els.input.addEventListener("paste", e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+els.composer.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); els.composer.classList.add("drop"); } });
+els.composer.addEventListener("dragleave", () => els.composer.classList.remove("drop"));
+els.composer.addEventListener("drop", e => { e.preventDefault(); els.composer.classList.remove("drop"); addFiles([...e.dataTransfer.files]); });
 els.input.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); els.composer.requestSubmit(); }
 });
@@ -939,6 +1051,8 @@ els.searchInput.addEventListener("keydown", e => {
 });
 $("newChatPill").onclick = () => $("newChat").click();
 els.messages.addEventListener("click", e => {
+  const ui = e.target.closest(".user-img");
+  if (ui) { openLightbox(null, ui.querySelector("img").src); return; }
   const fig = e.target.closest(".svg-out");
   if (fig?.classList.contains("photo")) {
     const img = fig.querySelector("img");
