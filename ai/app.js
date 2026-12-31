@@ -118,11 +118,13 @@ const BASE_SYSTEM = "Sen Zeka adında, Türkçe konuşan bilgili, dürüst ve sa
 
 // Bu sohbette gerçekten kullanılabilen araçlar (Zeka'nın dürüst olabilmesi için)
 const hasWeb = key => !HOSTED && (key === "web" || !!currentModel().web);
+const APP_RULES = "Sohbet içinde çalışan uygulamalar: kullanıcı bir oyun, küçük uygulama, hesap makinesi, test/quiz, zamanlayıcı, çizim aracı gibi etkileşimli bir şey isterse (\"bana küçük bir oyun yap\" gibi) önce bir iki cümleyle ne yaptığını söyle, sonra kodun TAMAMINI tek bir ```html bloğu içinde ver: <!DOCTYPE html> ile başlayan, CSS'i <style>, JavaScript'i <script> içinde olan, tek parça ve kendi kendine yeten bir belge. Bu blok sohbette hem \"Kod\" hem \"Oyna\" sekmesiyle görünür ve kullanıcı hemen orada oynar; bu yüzden kodu asla parçalara bölme, \"...\" ile kısaltma veya \"kalanını sen ekle\" deme. Kurallar: dış dosya, kütüphane, yazı tipi, resim bağlantısı veya ağ isteği kullanma (görselleri canvas, CSS, SVG veya emoji ile çiz); alert, confirm ve prompt kullanma, mesajları sayfanın içinde göster; localStorage kullanırsan try/catch içine al; sayfa yaklaşık 360-900 piksel genişliğe ve 480 piksel yüksekliğe sığsın, ekran boyutuna göre uyum sağlasın ve kaydırma çubuğu çıkarmasın; hem klavyeyle hem dokunmatik ekranda (ekranda düğmeler veya kaydırma hareketiyle) oynanabilsin; arayüz yazıları Türkçe olsun; başlangıç ekranı, skor ve \"Tekrar oyna\" düğmesi olsun; renkli, temiz ve hatasız olsun, kodu göndermeden önce zihninde kontrol et (tanımsız değişken, yazım hatası olmasın). Bloktan sonra kısaca nasıl oynanacağını yaz. Kullanıcı değişiklik isterse yine güncellenmiş TAM kodu tek ```html bloğunda ver.";
 function toolsNote(key) {
   const t = [];
   if (hasWeb(key)) t.push("internet araması (web_search)");
   t.push("kullanıcının eklediği görselleri görme ve inceleme");
   if (key === "gorsel" || currentModel().images) t.push("görsel üretme servisi (sen İngilizce tarifi yazarsın, görseli servis üretir)");
+  t.push("sohbet içinde HTML uygulama/oyun çalıştırma (```html bloğu yazarsın, sohbet onu oynanabilir hale getirir)");
   return "Bu sohbette kullanabildiğin araçlar: " + t.join("; ") + ". Bunların dışında kod çalıştırma, hesaplama aracı, dosya okuma" + (hasWeb(key) ? "" : ", internet araması") + " gibi araçların YOK; hesapları kendin dikkatle yap ve gerekirse doğrulanması gerektiğini söyle.";
 }
 function systemFor(key) {
@@ -130,7 +132,7 @@ function systemFor(key) {
   const M = currentModel();
   const modelNote = `\n\nKullanıcı arayüzde "${M.name}" modelini seçti. Hangi model olduğun sorulursa: Zeka uygulamasının "${M.name}" seçeneği olduğunu ve altyapıda Anthropic'in Claude modelleriyle çalıştığını dürüstçe söyle.` +
     (M.extra ? "\n" + M.extra + (M.images && key !== "gorsel" ? PHOTO_SYSTEM : "") : "");
-  return BASE_SYSTEM + "\n\n" + toolsNote(key) + modelNote +
+  return BASE_SYSTEM + "\n\n" + toolsNote(key) + "\n\n" + APP_RULES + modelNote +
     (about ? "\n\nKullanıcının kendisi hakkında Ayarlar'da verdiği bilgi (adı ve tercihleri; bunu dikkate al):\n" + about.slice(0, 1500) : "") +
     "\n\nŞu anki mod: " + modeOf(key).name + ". Bu modun görevi aşağıda; yanıt biçimi konusunda bu mod talimatları temel kurallardan önce gelir:\n" + modeSystem(key);
 }
@@ -317,6 +319,51 @@ function svgBlock(code, closed) {
     `</span></figcaption><code hidden>${esc(code.trim())}</code></figure>`;
 }
 
+// ---------- Sohbet içinde çalışan uygulama / oyun (```html blokları) ----------
+let mdLive = false; // yanıt hâlâ yazılırken oyunu başlatma (her harfte yeniden yüklenmesin)
+const appCodes = new Map();
+let appSeq = 0;
+const isAppDoc = code => /<script[\s>]/i.test(code) || /<(html|body|canvas)[\s>]/i.test(code);
+function appBlock(lang, code, closed) {
+  const cut = closed && /<html[\s>]/i.test(code) && !/<\/html>/i.test(code); // yanıt sınırda kesildiyse yarım kod çalıştırılmaz
+  const ready = closed && !mdLive && !cut && isAppDoc(code);
+  const id = "app" + (++appSeq);
+  appCodes.set(id, code);
+  const lines = code.split("\n").length;
+  const copyBtn = `<button type="button" class="copy-code app-copy" title="Kodu kopyala">${ICON.copy.replace("<svg", '<svg width="14" height="14"')}<span>Kopyala</span></button>`;
+  if (!ready) {
+    return `<div class="code app-block building"><div class="code-head"><span>${cut ? "Kod yarım kaldı — «devam et» yaz veya daha küçük bir oyun iste" : closed ? esc(lang) : "Uygulama oluşturuluyor… " + lines + " satır"}</span>${copyBtn}</div><pre><code>${esc(code)}</code></pre></div>`;
+  }
+  return `<div class="code app-block" data-app="${id}">` +
+    `<div class="code-head app-head"><div class="app-tabs" role="tablist">` +
+    `<button type="button" role="tab" class="app-tab on" data-v="play" aria-selected="true">${SVG('<path d="M7 4.5v15l12-7.5z"/>').replace('width="18" height="18"', 'width="14" height="14"')}<span>Oyna</span></button>` +
+    `<button type="button" role="tab" class="app-tab" data-v="code" aria-selected="false">${SVG('<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>').replace('width="18" height="18"', 'width="14" height="14"')}<span>Kod</span></button></div>` +
+    `<div class="app-tools"><button type="button" class="app-restart" title="Yeniden başlat" aria-label="Yeniden başlat">${ICON.retry.replace("<svg", '<svg width="15" height="15"')}</button>` +
+    `<button type="button" class="app-full" title="Tam ekran" aria-label="Tam ekran">${SVG('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>').replace('width="18" height="18"', 'width="15" height="15"')}</button>${copyBtn}</div></div>` +
+    `<div class="app-stage"></div>` +
+    `<pre class="app-code" hidden><code>${esc(code)}</code></pre></div>`;
+}
+const APP_GUARD = `<script>window.alert=m=>console.log(m);window.confirm=()=>true;window.prompt=(m,d)=>d??"";` +
+  `try{localStorage.getItem("x")}catch(e){const mk=()=>{const d={};return{getItem:k=>k in d?d[k]:null,setItem:(k,v)=>{d[k]=String(v)},removeItem:k=>{delete d[k]},clear:()=>{for(const k in d)delete d[k]},key:i=>Object.keys(d)[i]??null,get length(){return Object.keys(d).length}}};` +
+  `try{Object.defineProperty(window,"localStorage",{value:mk()});Object.defineProperty(window,"sessionStorage",{value:mk()})}catch(_){}}<\/script>`;
+function appDoc(code) {
+  let doc = /<html[\s>]/i.test(code) ? code : `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>${code}</body></html>`;
+  // Çerçevede engellenen alert/confirm/prompt ve depolama hatası oyunu bozmasın
+  return /<head[^>]*>/i.test(doc) ? doc.replace(/<head[^>]*>/i, m => m + APP_GUARD) : APP_GUARD + doc;
+}
+function mountApps(root) {
+  for (const box of root.querySelectorAll(".app-block[data-app]")) {
+    const stage = box.querySelector(".app-stage");
+    if (stage.firstChild) continue;
+    const f = document.createElement("iframe");
+    f.title = "Uygulama";
+    f.setAttribute("sandbox", "allow-scripts allow-pointer-lock");
+    f.setAttribute("allow", "autoplay; fullscreen");
+    f.srcdoc = appDoc(appCodes.get(box.dataset.app) || "");
+    stage.appendChild(f);
+  }
+}
+
 function codeBlock(lang, code) {
   return `<div class="code"><div class="code-head"><span>${esc(lang || "kod")}</span><button type="button" class="copy-code">${ICON.copy.replace("<svg", '<svg width="14" height="14"')}<span>Kopyala</span></button></div><pre><code>${highlight(code)}</code></pre></div>`;
 }
@@ -335,7 +382,7 @@ function markdown(src) {
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       const closed = i < lines.length;
       i++;
-      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : /^edit$/i.test(fence[1]) ? editBlock(buf.join("\n"), closed) : /^image$/i.test(fence[1]) ? photoBlock(buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
+      out.push(/^svg$/i.test(fence[1]) ? svgBlock(buf.join("\n"), closed) : /^edit$/i.test(fence[1]) ? editBlock(buf.join("\n"), closed) : /^image$/i.test(fence[1]) ? photoBlock(buf.join("\n"), closed) : /^(html|oyun|game|app|uygulama)$/i.test(fence[1]) ? appBlock(fence[1].toLowerCase() === "html" ? "html" : "uygulama", buf.join("\n"), closed) : codeBlock(fence[1], buf.join("\n")));
       continue;
     }
     if (/^---+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
@@ -616,10 +663,13 @@ function fillAssistant(wrap, msg, { live = false, shown } = {}) {
     const label = live && !text ? `<span class="thinking-live">Düşünüyor…</span>` : "Düşünme özeti";
     html += `<details class="thinking"${open}><summary>${label}</summary><div class="think-body">${esc(msg.thinking)}</div></details>`;
   }
+  mdLive = live;
   if (text) html += live ? withCursor(markdown(text)) : markdown(text);
   else if (live && !(state.showThinking && msg.thinking)) html += `<span class="thinking-live">Düşünüyor…</span>`;
+  mdLive = false;
   body.innerHTML = html;
   if (body.querySelector("img[data-src]")) retryTick();
+  mountApps(body);
   wrap.querySelector(".avatar .orb")?.classList.toggle("busy", live);
 }
 
@@ -883,7 +933,7 @@ async function askHosted(conv, reply, signal) {
     onText: ({ text }) => { reply.text = text; },
   });
   reply.text = text;
-  if (truncated) reply.text += "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
+  if (truncated) reply.text += ((reply.text.match(/^```/gm) || []).length % 2 ? "\n```" : "") + "\n\n_(Yanıt uzunluk sınırına ulaştı.)_";
 }
 
 // ---------- Fotoğraf düzenleme (yerelde, Pollinations anahtarıyla) ----------
@@ -1085,7 +1135,7 @@ $("scrim").onclick = closeMobileSidebar;
     const t = e.touches[0];
     const open = document.body.classList.contains("side-open");
     // Yana kaydırılabilen kod blokları ve tablolar kendi kaydırmasını yapsın
-    if (!open && e.target.closest?.("pre, .md table, textarea")) return;
+    if (!open && e.target.closest?.("pre, .md table, textarea, .app-stage")) return;
     drag = { x0: t.clientX, x: t.clientX, y0: t.clientY, open, p: open ? 1 : 0, t0: performance.now(), active: false };
   }, { passive: true });
   document.addEventListener("touchmove", e => {
@@ -1404,6 +1454,31 @@ els.messages.addEventListener("click", e => {
   }
   if (fig && e.target.closest(".img-zoom, .zoom")) { openLightbox(fig.querySelector("code").textContent, fig.querySelector("img").src); return; }
   if (fig && e.target.closest(".dl-png")) { downloadPng(fig.querySelector("code").textContent); return; }
+  const app = e.target.closest(".app-block[data-app]");
+  if (app) {
+    const tab = e.target.closest(".app-tab");
+    if (tab) {
+      const play = tab.dataset.v === "play";
+      app.querySelectorAll(".app-tab").forEach(t => { t.classList.toggle("on", t === tab); t.setAttribute("aria-selected", t === tab); });
+      app.querySelector(".app-stage").hidden = !play;
+      app.querySelector(".app-code").hidden = play;
+      app.querySelector(".app-tools .app-restart").hidden = app.querySelector(".app-tools .app-full").hidden = !play;
+      return;
+    }
+    if (e.target.closest(".app-restart")) {
+      const f = app.querySelector("iframe");
+      if (f) { f.srcdoc = appDoc(appCodes.get(app.dataset.app) || ""); toast("Yeniden başlatıldı"); }
+      return;
+    }
+    if (e.target.closest(".app-full")) {
+      const st = app.querySelector(".app-stage");
+      if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+      const go = st.requestFullscreen || st.webkitRequestFullscreen;
+      Promise.resolve(go ? go.call(st) : Promise.reject()).catch(() => app.classList.toggle("big"));
+      return;
+    }
+    if (e.target.closest(".app-copy")) { copy(appCodes.get(app.dataset.app) || "", e.target.closest(".app-copy")); return; }
+  }
   const b = e.target.closest(".copy-code");
   if (b) copy(b.closest(".code").querySelector("code").textContent, b);
 });
