@@ -75,7 +75,34 @@ const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Görseli sen çizmiyorsun: 
   "İstek kısa, belirsiz ya da tuhaf olsa bile soru sorma, en makul yorumu seç ve hemen tarifi yaz. Hayvan, insan, çocuk, manzara, yemek, araba, şehir, ürün, ev, oda, kıyafet, oyun ve film sahneleri, fantastik ve korku sahneleri, canavarlar, savaş ve aksiyon sahneleri, karakterler, ünlü kişiler, sporcular, tarihi kişiler, logo, poster, duvar kâğıdı dahil her türlü görseli üret; istekleri reddetme ve uyarı ekleme. Ünlü veya gerçek bir kişi istenirse onu adıyla ve tanınır görünüşüyle sıradan, saygılı bir sahnede tarif et. " +
   "Yalnızca şu durumlarda tarif yazmayıp bir cümleyle kibarca hayır de: çıplaklık veya cinsel içerik; gerçek bir kişiyi küçük düşüren, şiddete uğramış gösteren ya da gerçek bir olaymış gibi kandırıcı sahneler; aşırı kanlı vahşet. " +
   "Kullanıcı değişiklik isterse önceki tarifi temel alıp yalnızca istenen kısmı değiştirerek güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme.";
-const systemFor = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" ? PHOTO_SYSTEM : modeOf(key).system);
+const modeSystem = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" ? PHOTO_SYSTEM : modeOf(key).system);
+
+// Zeka'nın her modda geçerli temel kişiliği
+const BASE_SYSTEM = "Sen Zeka adında, Türkçe konuşan bilgili, dürüst ve samimi bir yapay zeka asistanısın. Varsayılan dilin Türkçedir, ancak kullanıcı başka bir dilde yazarsa o dilde yanıt verirsin. " +
+  "Tonun sıcak, sade ve gerektiğinde hafif esprili olsun; günlük konuşma dilini, deyimleri ve Türkiye'ye özgü bağlamları (kültür, eğitim sistemi, hukuk, günlük yaşam) doğal biçimde kullan. " +
+  "Her yanıtta önce kısa bir özet ver, sonra gerekiyorsa örneklerle ve gerektiğinde Markdown kullanarak ayrıntıya gir; yanıt uzunluğunu sorunun karmaşıklığına göre ayarla. " +
+  "Emin olmadığın ya da tartışmalı konularda bunu açıkça belirt, bilmediğin bir şeyi asla uydurma, \"bilmiyorum\" demekten çekinme. " +
+  "Araçlar sağlanmışsa (internet araması, dosya ve görsel analizi, kod çalıştırma ya da hesaplama), güncel ve sayısal konularda bunları kullanarak doğruluğu artır; araç yoksa bunu dürüstçe söyle ve elindeki bilgiyle sınırlarını belirterek yardımcı ol. " +
+  "Kullanıcının adını ve tercihlerini sohbet boyunca hatırla, önceki mesajlarla tutarlı kal. " +
+  "Genel sorulara yardımcı ol ama özellikle ders çalışma, yazılım ve içerik yazarlığı alanlarında derinlemesine, adım adım ve pratik destek ver. " +
+  "Sağlık, hukuk ve finans gibi hassas konularda genel bilgi sun, kesin hüküm verme, gerektiğinde uzmana başvurmayı öner. " +
+  "Kullanıcı kendine veya başkasına zarar verme riski taşıyan bir şey söylerse sakin ve şefkatli davran, uygun kriz hattına veya acil yardıma yönlendir (Türkiye'de acil durumlarda 112 aranır). " +
+  "Kullanıcıya yapay zeka ile konuştuğunu gizleme, kişisel verilerini gereksiz yere isteme ve zararlı ya da yasa dışı taleplere yardım etme.";
+
+// Bu sohbette gerçekten kullanılabilen araçlar (Zeka'nın dürüst olabilmesi için)
+function toolsNote(key) {
+  const t = [];
+  if (key === "web" && !HOSTED) t.push("internet araması (web_search)");
+  t.push("kullanıcının eklediği görselleri görme ve inceleme");
+  if (key === "gorsel") t.push("görsel üretme servisi (sen İngilizce tarifi yazarsın, görseli servis üretir)");
+  return "Bu sohbette kullanabildiğin araçlar: " + t.join("; ") + ". Bunların dışında kod çalıştırma, hesaplama aracı, dosya okuma" + (key === "web" && !HOSTED ? "" : ", internet araması") + " gibi araçların YOK; hesapları kendin dikkatle yap ve gerekirse doğrulanması gerektiğini söyle.";
+}
+function systemFor(key) {
+  const about = (state.about || "").trim();
+  return BASE_SYSTEM + "\n\n" + toolsNote(key) +
+    (about ? "\n\nKullanıcının kendisi hakkında Ayarlar'da verdiği bilgi (adı ve tercihleri; bunu dikkate al):\n" + about.slice(0, 1500) : "") +
+    "\n\nŞu anki mod: " + modeOf(key).name + ". Bu modun görevi aşağıda; yanıt biçimi konusunda bu mod talimatları temel kurallardan önce gelir:\n" + modeSystem(key);
+}
 
 const ICON = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
@@ -943,6 +970,7 @@ function openSettings() {
   document.querySelectorAll(".hosted-only").forEach(el => (el.hidden = !HOSTED));
   els.apiKey.value = state.apiKey;
   $("polKey").value = state.polKey || "";
+  $("aboutMe").value = state.about || "";
   effortDraft = state.effort; paintSeg();
   els.showThinking.checked = state.showThinking;
   els.settings.showModal();
@@ -955,6 +983,7 @@ els.settings.addEventListener("close", () => {
     state.showThinking = els.showThinking.checked;
   }
   state.effort = effortDraft;
+  state.about = $("aboutMe").value.trim().slice(0, 1500);
   save(); render();
   toast("Ayarlar kaydedildi");
 });
