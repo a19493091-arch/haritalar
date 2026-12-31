@@ -6,7 +6,6 @@
 const HOSTED = typeof window.claude?.use === "function";
 let Anthropic = null; // SDK yalnızca yerel modda, ilk istekte yüklenir
 
-const MODEL = "claude-opus-5-5";
 const STORE_KEY = "zeka.v1";
 
 // Karşılama ekranındaki mod düğmeleri (çizgi simgeler)
@@ -77,6 +76,34 @@ const PHOTO_SYSTEM = "Sen bir görsel yönetmenisin. Görseli sen çizmiyorsun: 
   "Kullanıcı değişiklik isterse önceki tarifi temel alıp yalnızca istenen kısmı değiştirerek güncellenmiş TAM tarifi yeni bir blokta ver. Mesajın sonundaki «Görsel ayarları» satırına uy ama ondan yanıtında söz etme.";
 const modeSystem = key => (key === "web" && HOSTED ? MODES.web.systemOffline : key === "gorsel" ? PHOTO_SYSTEM : modeOf(key).system);
 
+// ---------- Modeller (Ronze 2 ailesi; altyapıda Claude modelleri) ----------
+const MODELS = {
+  ronze2: {
+    name: "Ronze 2", desc: "En akıllı model. Zor sorular ve derin düşünme için.",
+    icon: SVG('<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
+    api: "claude-opus-5-5", effort: null, tier: null, fallback: true,
+  },
+  mini: {
+    name: "Ronze 2 Mini", desc: "Düşük seviye: en hızlı ve hafif. Kısa, günlük sorular için.",
+    icon: SVG('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+    api: "claude-haiku-5-5", effort: "low", tier: "quick", fallback: false, // Haiku'da sunucu taraflı yedek model yok
+    extra: "Ronze 2 Mini (hızlı model) olarak çalışıyorsun: kısa, net ve hızlı yanıt ver; gereksiz ayrıntıya girme.",
+  },
+  gorev: {
+    name: "Ronze 2 Görev", desc: "Görev modeli: işi adımlara böler, planlar ve sonuna kadar uygular.",
+    icon: SVG('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
+    api: "claude-opus-5-5", effort: "high", tier: "complex", fallback: true,
+    extra: "Ronze 2 Görev (görev modeli) olarak çalışıyorsun: kullanıcının verdiği işi baştan sona kendin tamamla. Yanıtı şu düzende ver: kısa özet; \"## Plan\" başlığı altında numaralı adımlar; ardından her adımı sırayla \"### 1. ...\" gibi başlıklarla eksiksiz uygula (kod, metin, tablo, hesap, liste ne gerekiyorsa üret); en sonda \"## Sonuç\" başlığı altında teslim edilen sonucu ve ✅ ile başlayan maddelerle yapılanların listesini ver. Belirsiz bir nokta olursa durup soru sorma: makul bir varsayım yap, varsayımını belirt ve devam et.",
+  },
+  hepsi: {
+    name: "Ronze 2 Hepsi", desc: "Hepsini yapan mod: anlatır, yazar, görsel üretir, gerekirse web'de arar.",
+    icon: SVG('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),
+    api: "claude-opus-5-5", effort: null, tier: null, fallback: true, web: true, images: true,
+    extra: "Ronze 2 Hepsi (her şeyi yapan mod) olarak çalışıyorsun: seçili moddan bağımsız olarak isteğin türünü kendin anla ve en uygun şekilde yap. Bilgi istenirse anlat; metin yazma veya düzeltme istenirse yaz; tarih sorulursa araştırmacı titizliğiyle anlat; güncel bilgi gerekiyorsa ve internet araması aracın varsa onu kullan; kullanıcı bir görsel, resim, fotoğraf, çizim, logo, poster ya da duvar kâğıdı isterse (\"çiz\", \"oluştur\", \"görselini yap\" gibi) aşağıdaki görsel kurallarına göre bir ```image bloğu üret (mesajda görsel ayarı yoksa boyut satırı olarak size: 1024x1024 kullan; yatay istenirse 1280x720, dikey istenirse 720x1280). Tek mesajda birden fazla iş istenirse hepsini sırayla yap.\n\nGörsel kuralları:\n" ,
+  },
+};
+const currentModel = () => MODELS[state.model] || MODELS.ronze2;
+
 // Zeka'nın her modda geçerli temel kişiliği
 const BASE_SYSTEM = "Sen Zeka adında, Türkçe konuşan bilgili, dürüst ve samimi bir yapay zeka asistanısın. Varsayılan dilin Türkçedir, ancak kullanıcı başka bir dilde yazarsa o dilde yanıt verirsin. " +
   "Tonun sıcak, sade ve gerektiğinde hafif esprili olsun; günlük konuşma dilini, deyimleri ve Türkiye'ye özgü bağlamları (kültür, eğitim sistemi, hukuk, günlük yaşam) doğal biçimde kullan. " +
@@ -90,16 +117,20 @@ const BASE_SYSTEM = "Sen Zeka adında, Türkçe konuşan bilgili, dürüst ve sa
   "Kullanıcıya yapay zeka ile konuştuğunu gizleme, kişisel verilerini gereksiz yere isteme ve zararlı ya da yasa dışı taleplere yardım etme.";
 
 // Bu sohbette gerçekten kullanılabilen araçlar (Zeka'nın dürüst olabilmesi için)
+const hasWeb = key => !HOSTED && (key === "web" || !!currentModel().web);
 function toolsNote(key) {
   const t = [];
-  if (key === "web" && !HOSTED) t.push("internet araması (web_search)");
+  if (hasWeb(key)) t.push("internet araması (web_search)");
   t.push("kullanıcının eklediği görselleri görme ve inceleme");
-  if (key === "gorsel") t.push("görsel üretme servisi (sen İngilizce tarifi yazarsın, görseli servis üretir)");
-  return "Bu sohbette kullanabildiğin araçlar: " + t.join("; ") + ". Bunların dışında kod çalıştırma, hesaplama aracı, dosya okuma" + (key === "web" && !HOSTED ? "" : ", internet araması") + " gibi araçların YOK; hesapları kendin dikkatle yap ve gerekirse doğrulanması gerektiğini söyle.";
+  if (key === "gorsel" || currentModel().images) t.push("görsel üretme servisi (sen İngilizce tarifi yazarsın, görseli servis üretir)");
+  return "Bu sohbette kullanabildiğin araçlar: " + t.join("; ") + ". Bunların dışında kod çalıştırma, hesaplama aracı, dosya okuma" + (hasWeb(key) ? "" : ", internet araması") + " gibi araçların YOK; hesapları kendin dikkatle yap ve gerekirse doğrulanması gerektiğini söyle.";
 }
 function systemFor(key) {
   const about = (state.about || "").trim();
-  return BASE_SYSTEM + "\n\n" + toolsNote(key) +
+  const M = currentModel();
+  const modelNote = `\n\nKullanıcı arayüzde "${M.name}" modelini seçti. Hangi model olduğun sorulursa: Zeka uygulamasının "${M.name}" seçeneği olduğunu ve altyapıda Anthropic'in Claude modelleriyle çalıştığını dürüstçe söyle.` +
+    (M.extra ? "\n" + M.extra + (M.images && key !== "gorsel" ? PHOTO_SYSTEM : "") : "");
+  return BASE_SYSTEM + "\n\n" + toolsNote(key) + modelNote +
     (about ? "\n\nKullanıcının kendisi hakkında Ayarlar'da verdiği bilgi (adı ve tercihleri; bunu dikkate al):\n" + about.slice(0, 1500) : "") +
     "\n\nŞu anki mod: " + modeOf(key).name + ". Bu modun görevi aşağıda; yanıt biçimi konusunda bu mod talimatları temel kurallardan önce gelir:\n" + modeSystem(key);
 }
@@ -132,6 +163,7 @@ const state = load();
 if (!IMG_STYLES.some(x => x[0] === state.imgStyle) || state.imgV !== 2) { state.imgStyle = "photo"; state.imgV = 2; } // gerçekçi varsayılan
 if (!IMG_RATIOS.some(x => x[0] === state.imgRatio)) state.imgRatio = "wide";
 if (!MODES[state.draftMode]) state.draftMode = "bilgi"; // eski sürümden kalan mod seçimi
+if (!MODELS[state.model]) state.model = "ronze2";
 let streaming = null; // { abort, conv } — yanıt akarken dolu
 
 function load() {
@@ -595,7 +627,8 @@ function addActions(wrap, msg, isLast) {
   const bar = document.createElement("div");
   bar.className = "actions";
   bar.innerHTML = `<button type="button" data-a="copy" title="Kopyala" aria-label="Kopyala">${ICON.copy}</button>` +
-    (isLast ? `<button type="button" data-a="retry" title="Yeniden oluştur" aria-label="Yeniden oluştur">${ICON.retry}</button>` : "");
+    (isLast ? `<button type="button" data-a="retry" title="Yeniden oluştur" aria-label="Yeniden oluştur">${ICON.retry}</button>` : "") +
+    (msg.model && MODELS[msg.model] && !msg.error ? `<span class="model-tag">${esc(MODELS[msg.model].name)}</span>` : "");
   bar.querySelector("[data-a=copy]").onclick = e => copy(msg.text, e.currentTarget);
   const retry = bar.querySelector("[data-a=retry]");
   if (retry) retry.onclick = regenerate;
@@ -617,7 +650,47 @@ function renderMessages() {
   scrollDown(true, false);
 }
 
+// ---------- Model seçici ----------
+let modelMenu = null;
+function paintModel() { $("modelName").textContent = currentModel().name; }
+function closeModelMenu() {
+  if (!modelMenu) return;
+  const m = modelMenu; modelMenu = null;
+  $("modelBtn").setAttribute("aria-expanded", "false");
+  m.classList.add("closing"); setTimeout(() => m.remove(), 150);
+}
+$("modelBtn").onclick = e => {
+  e.stopPropagation();
+  if (modelMenu) { closeModelMenu(); return; }
+  const m = document.createElement("div");
+  m.className = "chat-menu model-menu"; m.setAttribute("role", "menu");
+  m.innerHTML = `<div class="mm-head">Model</div>` + Object.entries(MODELS).map(([k, M]) =>
+    `<button type="button" role="menuitemradio" aria-checked="${k === state.model}" data-k="${k}" class="${k === state.model ? "sel" : ""}">${M.icon.replace('width="18" height="18"', 'width="22" height="22"')}` +
+    `<span class="mm-text"><b>${esc(M.name)}</b><small>${esc(M.desc)}</small></span>` +
+    `<svg class="mm-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button>`).join("") +
+    `<p class="mm-foot">Ronze modelleri Claude altyapısıyla çalışır.</p>`;
+  document.body.appendChild(m);
+  const r = $("modelBtn").getBoundingClientRect();
+  m.style.top = (r.bottom + 6) + "px";
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px";
+  m.style.transformOrigin = "top left";
+  $("modelBtn").setAttribute("aria-expanded", "true");
+  modelMenu = m;
+  m.querySelector(".sel")?.focus({ preventScroll: true });
+  m.onclick = ev => {
+    const b = ev.target.closest("button[data-k]");
+    if (!b) return;
+    ev.stopPropagation();
+    state.model = b.dataset.k; save(); paintModel(); closeModelMenu();
+    toast(currentModel().name + " seçildi");
+  };
+};
+document.addEventListener("click", e => { if (modelMenu && !e.target.closest(".model-menu")) closeModelMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModelMenu(); });
+window.addEventListener("resize", closeModelMenu);
+
 function render() {
+  paintModel();
   renderSidebar();
   const conv = current();
   els.title.textContent = conv ? conv.title : "Zeka";
@@ -806,7 +879,7 @@ async function askHosted(conv, reply, signal) {
   while (turns.length > 1 && size() > 200000) turns.shift();
   while (turns.length && turns[0].role !== "user") turns.shift();
   const { text, truncated } = await sample([rules, ...turns], {
-    cache: false, signal, modelTier: TIER[state.effort] || "default", ...(images.length ? { images } : {}),
+    cache: false, signal, modelTier: currentModel().tier || TIER[state.effort] || "default", ...(images.length ? { images } : {}),
     onText: ({ text }) => { reply.text = text; },
   });
   reply.text = text;
@@ -856,19 +929,20 @@ async function askEdit({ src, text }, reply, signal) {
 async function askApi(conv, reply, signal) {
   if (!Anthropic) Anthropic = (await import("https://esm.sh/@anthropic-ai/sdk@1.20.0")).default;
   const client = new Anthropic({ apiKey: state.apiKey, dangerouslyAllowBrowser: true });
-  const isWeb = conv.mode === "web";
+  const isWeb = hasWeb(conv.mode);
+  const M = currentModel();
   const messages = toApiMessages(conv);
   const content = [];
   let container, final;
   // Web aramasında sunucu döngüsü "pause_turn" ile durabilir: yanıtı olduğu gibi ekleyip devam ettir (en çok 5 kez)
   for (let round = 0; round < 6; round++) {
     const stream = client.beta.messages.stream({
-      model: MODEL,
+      model: M.api,
       max_tokens: 64000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default", // model bir isteği güvenlik nedeniyle reddederse sunucu uygun modelle yeniden dener
+      // model bir isteği güvenlik nedeniyle reddederse sunucu uygun modelle yeniden dener (Haiku'da bu özellik yok)
+      ...(M.fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
       thinking: { type: "adaptive", display: "summarized" },
-      output_config: { effort: state.effort },
+      output_config: { effort: M.effort || state.effort },
       system: systemFor(conv.mode),
       ...(isWeb ? { tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }] } : {}),
       ...(container ? { container } : {}),
@@ -898,7 +972,7 @@ async function askApi(conv, reply, signal) {
 }
 
 async function respond(conv) {
-  const reply = { role: "assistant", text: "", thinking: "" };
+  const reply = { role: "assistant", text: "", thinking: "", model: state.model };
   const wrap = assistantEl(false);
   fillAssistant(wrap, reply, { live: true });
   scrollDown(true);

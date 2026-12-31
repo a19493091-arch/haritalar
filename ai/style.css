@@ -538,3 +538,28 @@ dialog.confirm { width: min(400px, 92vw); }
   .user-imgs img { max-width: 180px; max-height: 180px; }
   .user-imgs.many img { width: 100px; height: 100px; }
 }
+
+/* ---------- Model seçici ---------- */
+.model-btn {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 17px; font-weight: 650; color: var(--ink); padding: 7px 10px; border-radius: 12px; transition: background .15s;
+}
+.model-btn:hover, .model-btn[aria-expanded="true"] { background: var(--hover); }
+.model-btn svg { color: var(--muted); transition: transform .25s var(--ease); }
+.model-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.topbar .title { color: var(--muted); font-weight: 500; }
+.model-menu { width: min(340px, calc(100vw - 16px)); padding: 6px; }
+.model-menu .mm-head { font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 12px 4px; }
+.model-menu button { align-items: center; gap: 12px; padding: 11px 12px; }
+.model-menu .mm-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.model-menu .mm-text b { font-weight: 600; font-size: 15px; }
+.model-menu .mm-text small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.model-menu .mm-check { opacity: 0; color: var(--ink); flex-shrink: 0; }
+.model-menu button.sel .mm-check { opacity: 1; }
+.model-menu button.sel { background: #f4f4f6; }
+.model-menu .mm-foot { margin: 4px 12px 6px; font-size: 12px; color: var(--muted); }
+.actions .model-tag { font-size: 12px; color: var(--muted); align-self: center; margin-left: 6px; }
+@media (max-width: 800px) {
+  .topbar .title { display: none; }
+  .model-btn { font-size: 18px; }
+}
